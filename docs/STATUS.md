@@ -9,16 +9,25 @@
 | M5 PDF export | done |
 | M6 Version history | done |
 | M7 Trupeer styling | done |
-| M8 E2E, CI, docs, review | in progress: review rounds |
+| M8 E2E, CI, docs, deployment, review | review round 2 in progress |
 
-## Verification so far
+## Verification
 
 - `npm run typecheck`, `npm run lint`, `npm run format:check`: clean.
-- `npm test`: 69 tests, including real Chromium renders of all three samples.
-- `npm run test:e2e`: 8 tests, repeated runs green.
+- `npm test`: 81 tests, including real Chromium renders of all samples and layout edge cases.
+- `npm run test:e2e`: 8 tests; six consecutive full runs green after fixing an intermittent
+  crash in the screenshot editor.
 - `npm run test:load`: 20/20 exports complete and pass PDF checks; save p95 under 10 ms.
-- GitHub Actions: all steps green (including e2e and load test).
-- All three samples exported unedited and after adding crop, blur, pixelate, shapes and text
-  to every screenshot: no split images, no orphaned headings, annotations in position.
-- Not verified: `docker compose up` (no Docker daemon in the build environment). The image's
-  build and runtime file layout was reproduced by hand and exports all samples.
+- Render free profile reproduced with cgroups (512 MB, 0.1 CPU): 12/12 concurrent exports
+  complete, peak RSS 408 MB, no OOM.
+- GitHub Actions: green on every completed run.
+- Live: https://markdown-screenshot-editor.onrender.com (Render free plan, auto-deploys this
+  branch; `/healthz` responds).
+- All three samples exported unedited and after crop, blur, pixelate, shapes and text on every
+  screenshot: no split images, no orphaned headings, annotations in position.
+
+## Review rounds
+
+1. Independent review: 1 critical, 4 major, 9 minor findings plus nits. All fixed except those
+   listed in `docs/SUBMISSION_NOTE.md` (typing lag on ~100-page documents, alt text UI).
+2. Second independent review: running.

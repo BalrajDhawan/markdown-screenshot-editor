@@ -35,6 +35,9 @@ Or with Docker (official Playwright image, data in `./data`):
 docker compose up --build
 ```
 
+On a bare Linux machine Chromium may need system libraries. If exports fail with a browser
+launch error, install them once with `npx playwright install-deps chromium` (needs sudo).
+
 Development mode with hot reload (web on :5173, API on :3000):
 
 ```bash
