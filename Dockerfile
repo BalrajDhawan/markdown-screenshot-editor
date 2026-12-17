@@ -1,5 +1,10 @@
 # The official Playwright image ships Chromium and its system libraries.
 FROM mcr.microsoft.com/playwright:v1.63.0-noble AS build
+# The image's Node may be newer than native modules' prebuilt binaries (better-sqlite3),
+# so the build stage can compile them. The runtime stage stays free of build tools.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends python3 make g++ \
+  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/
