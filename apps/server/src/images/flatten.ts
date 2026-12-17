@@ -66,10 +66,10 @@ export class ImageFlattener {
         image: input.image,
         edit: { crop: input.edit.crop, annotations: vectors },
         mode: 'baked',
-        href: 'data:,',
+        href: '',
         idPrefix: 'flat',
+        omitImage: true,
       });
-      svg.children = svg.children.filter((c) => typeof c === 'string' || c.tag !== 'image');
       const overlay = await renderAsync(toSvgString(svg), {
         fitTo: { mode: 'width', value: raster.width },
         font: { fontFiles: this.fontFiles, loadSystemFonts: false, defaultFontFamily: 'Inter' },

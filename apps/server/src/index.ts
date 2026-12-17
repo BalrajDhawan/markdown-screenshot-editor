@@ -1,6 +1,7 @@
 import { loadConfig } from './config.js';
 import { createContext } from './context.js';
 import { buildApp } from './app.js';
+import { exportRoutes } from './routes/exports.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -10,12 +11,13 @@ async function main(): Promise<void> {
     ctx.meta.set('samples_seeded', new Date().toISOString());
     console.log(`Seeded ${count} sample document(s) from ${config.samplesDir}`);
   }
-  const app = await buildApp(ctx, { logger: true });
+  const app = await buildApp(ctx, { logger: true, routes: [exportRoutes] });
+  ctx.start();
 
   const shutdown = async (signal: string) => {
     app.log.info(`${signal} received, shutting down`);
     await app.close();
-    ctx.db.close();
+    await ctx.stop();
     process.exit(0);
   };
   process.on('SIGINT', () => void shutdown('SIGINT'));

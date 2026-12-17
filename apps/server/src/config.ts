@@ -1,8 +1,9 @@
-import { resolve } from 'node:path';
+import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Repository root, valid both for `src/` (tsx) and `dist/` (built) layouts. */
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+const isBuilt = fileURLToPath(import.meta.url).includes(`${sep}dist${sep}`);
 
 function intFromEnv(name: string, fallback: number): number {
   const raw = process.env[name];
@@ -17,6 +18,8 @@ export interface AppConfig {
   samplesDir: string;
   webDistDir: string;
   fontsDir: string;
+  printCssPath: string;
+  exportWorkerEntry: string;
   seedSamples: boolean;
   maxUploadBytes: number;
   export: {
@@ -41,6 +44,10 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     samplesDir: resolve(process.env.SAMPLES_DIR ?? resolve(repoRoot, 'samples')),
     webDistDir: resolve(repoRoot, 'apps/web/dist'),
     fontsDir: resolve(repoRoot, 'packages/shared/fonts'),
+    printCssPath: resolve(repoRoot, 'apps/server/assets/print.css'),
+    exportWorkerEntry: isBuilt
+      ? resolve(repoRoot, 'apps/server/dist/export-worker.js')
+      : resolve(repoRoot, 'apps/server/src/export/worker/main.ts'),
     seedSamples: process.env.SEED_SAMPLES !== '0',
     maxUploadBytes: intFromEnv('MAX_UPLOAD_MB', 25) * 1024 * 1024,
     export: {

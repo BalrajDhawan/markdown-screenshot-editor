@@ -3,20 +3,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { loadConfig, type AppConfig } from '../src/config.js';
-import { createContext, type AppContext } from '../src/context.js';
+import { createContext, type AppContext, type ContextOverrides } from '../src/context.js';
 import { buildApp } from '../src/app.js';
+import { exportRoutes } from '../src/routes/exports.js';
 
-export async function createTestApp(overrides: Partial<AppConfig> = {}) {
+export async function createTestApp(overrides: Partial<AppConfig> = {}, contextOverrides: ContextOverrides = {}) {
   const dataDir = mkdtempSync(join(tmpdir(), 'mse-test-'));
   const config = { ...loadConfig(), dataDir, seedSamples: false, ...overrides };
-  const ctx: AppContext = createContext(config);
-  const app = await buildApp(ctx);
+  const ctx: AppContext = createContext(config, contextOverrides);
+  const app = await buildApp(ctx, { routes: [exportRoutes] });
   return {
     ctx,
     app,
     async close() {
       await app.close();
-      ctx.db.close();
+      await ctx.stop();
       rmSync(dataDir, { recursive: true, force: true });
     },
   };

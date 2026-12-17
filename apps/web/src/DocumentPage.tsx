@@ -12,6 +12,8 @@ import { TitleField } from './components/TitleField';
 import { upsertDocument } from './lib/documentsStore';
 import { getImageRecord } from './lib/imageStore';
 import { ScreenshotEditor } from './screenshot/ScreenshotEditor';
+import { startExport } from './exports/exportStore';
+import { shortcut } from './lib/platform';
 import { useStore } from './lib/store';
 import { DocumentSync } from './persistence/documentSync';
 import { clearWal, readWal, type WalEntry } from './persistence/wal';
@@ -106,16 +108,26 @@ function LoadedDocument({ doc, initialMarkdown, recovery }: { doc: DocumentDetai
     [recovery, sync],
   );
 
+  const exportPdf = useCallback(() => {
+    // Hand focus straight back to the document: exporting never interrupts writing.
+    editorRef.current?.commands.focus();
+    void startExport(doc.id, () => sync.flush());
+  }, [doc.id, sync]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === 's') {
         e.preventDefault();
         sync.flush().catch((err: Error) => toast(err.message, { tone: 'error' }));
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === 'e') {
+        e.preventDefault();
+        exportPdf();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sync]);
+  }, [sync, exportPdf]);
 
   const rename = async (title: string) => {
     try {
@@ -140,6 +152,9 @@ function LoadedDocument({ doc, initialMarkdown, recovery }: { doc: DocumentDetai
         <TitleField title={meta.title} onRename={rename} />
         <SaveIndicator status={status} />
         <div className="topbar-spacer" />
+        <button className="btn btn-primary" onClick={exportPdf} title={`Export as PDF (${shortcut('Mod+Shift+E')})`}>
+          <Icon name="download" /> Export PDF
+        </button>
       </header>
 
       {status.kind === 'conflict' && (

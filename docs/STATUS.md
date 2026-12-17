@@ -6,7 +6,7 @@
 | M2 Editor + round-trip + autosave | done |
 | M3 Images | done |
 | M4 Screenshot editor | done |
-| M5 PDF export | in progress |
-| M6 Version history | not started |
+| M5 PDF export | done |
+| M6 Version history | in progress |
 | M7 Trupeer styling | not started |
 | M8 E2E, CI, docs, review | not started |

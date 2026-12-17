@@ -51,6 +51,10 @@ export class ImageService {
     return toRecord(this.require(id));
   }
 
+  find(id: string): ImageWithAsset | undefined {
+    return this.repo.get(id);
+  }
+
   require(id: string): ImageWithAsset {
     const row = this.repo.get(id);
     if (!row) throw notFound('Image');

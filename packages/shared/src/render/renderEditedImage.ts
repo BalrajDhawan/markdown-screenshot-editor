@@ -28,6 +28,11 @@ export interface RenderInput {
   title?: string;
   /** Hide the crop (show the full image) — used by the crop tool in the editor. */
   ignoreCrop?: boolean;
+  /**
+   * Baked mode only: leave out the raster so callers can place it themselves
+   * (as an <img> in print HTML, or a composite in the flattener) under the vectors.
+   */
+  omitImage?: boolean;
 }
 
 /**
@@ -45,7 +50,7 @@ export function renderEditedImage(input: RenderInput): SvgElement {
     for (const blur of edit.annotations.filter(isBlur)) {
       layers.push(liveBlur(blur, href, image, `${idPrefix}-${blur.id}`, defs));
     }
-  } else {
+  } else if (!input.omitImage) {
     layers.push(imageElement(href, view));
   }
 

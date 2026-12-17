@@ -4,6 +4,7 @@ import { Sidebar } from './components/Sidebar';
 import { Toasts, toast } from './components/toasts';
 import { DocumentPage } from './DocumentPage';
 import { HomePage } from './HomePage';
+import { ExportTray } from './exports/ExportTray';
 import { refreshDocuments, upsertDocument } from './lib/documentsStore';
 import { documentPath, navigate, useRoute } from './lib/router';
 import './app.css';
@@ -45,6 +46,7 @@ export function App() {
           <HomePage onCreate={() => void createDocument()} />
         )}
       </main>
+      <ExportTray />
       <Toasts />
     </div>
   );

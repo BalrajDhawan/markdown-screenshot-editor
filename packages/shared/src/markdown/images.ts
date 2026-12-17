@@ -22,6 +22,14 @@ function visitImages(root: Root, fn: (image: Image) => void): void {
   walk(root);
 }
 
+/**
+ * Fast superset of the image ids in a markdown document (a plain text scan, so
+ * ids mentioned inside code also match). Cheap enough for request handlers.
+ */
+export function scanImageIds(markdown: string): string[] {
+  return [...new Set(Array.from(markdown.matchAll(/\/api\/images\/(img_[A-Za-z0-9_-]{6,40})/g), (m) => m[1]!))];
+}
+
 /** Image record ids referenced by a markdown document, in document order, without duplicates. */
 export function collectImageIds(markdown: string): string[] {
   const ids = new Set<string>();

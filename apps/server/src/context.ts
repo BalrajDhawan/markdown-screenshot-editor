@@ -1,9 +1,15 @@
 import { join } from 'node:path';
+import { FONT_FACES } from '@mse/shared';
 import type { AppConfig } from './config.js';
 import { openDatabase, type Db } from './db/connection.js';
 import { DocumentRepository } from './db/documents.js';
 import { AssetRepository, ImageRepository } from './db/images.js';
+import { ExportJobRepository } from './db/exportJobs.js';
 import { MetaRepository } from './db/meta.js';
+import { ExportQueue, type RenderBackend } from './export/exportQueue.js';
+import { RateLimiter } from './export/rateLimit.js';
+import { pipelineFingerprint } from './export/snapshot.js';
+import { ExportWorkerClient } from './export/workerClient.js';
 import { AssetStore } from './images/assetStore.js';
 import { ImageFlattener } from './images/flatten.js';
 import { DocumentService } from './services/documentService.js';
@@ -22,21 +28,58 @@ export interface AppContext {
   images: ImageService;
   imports: ImportService;
   flattener: ImageFlattener;
+  exports: ExportQueue;
+  /** Starts background machinery (export worker, queue recovery). */
+  start(): void;
+  /** Stops background machinery and closes the database. */
+  stop(): Promise<void>;
+}
+
+export interface ContextOverrides {
+  /** Replace the export worker process (tests). */
+  renderBackend?: RenderBackend;
 }
 
 export function fontFiles(config: AppConfig): string[] {
-  return ['Inter-Variable.ttf', 'Inter-Italic-Variable.ttf'].map((f) => join(config.fontsDir, f));
+  return FONT_FACES.filter((f) => f.family === 'Inter').map((f) => join(config.fontsDir, f.file));
 }
 
-export function createContext(config: AppConfig): AppContext {
+export function createContext(config: AppConfig, overrides: ContextOverrides = {}): AppContext {
   const db = openDatabase(join(config.dataDir, 'app.db'));
   const events = new EventBus();
   const assets = new AssetStore(join(config.dataDir, 'assets'), new AssetRepository(db));
   const documents = new DocumentService(new DocumentRepository(db), events);
   const images = new ImageService(new ImageRepository(db), assets, events);
+  const worker = overrides.renderBackend
+    ? null
+    : new ExportWorkerClient(config.exportWorkerEntry, {
+        assetsDir: join(config.dataDir, 'assets'),
+        fontsDir: config.fontsDir,
+        printCssPath: config.printCssPath,
+        concurrency: config.export.concurrency,
+        jobTimeoutMs: config.export.jobTimeoutMs,
+      });
+  const exports = new ExportQueue({
+    repo: new ExportJobRepository(db),
+    backend: overrides.renderBackend ?? worker!,
+    cacheDir: join(config.dataDir, 'exports'),
+    concurrency: config.export.concurrency,
+    maxActive: config.export.maxQueued,
+    limiter: new RateLimiter(config.export.rateBurst, config.export.rateRefillPerSec),
+    pipelineFingerprint: pipelineFingerprint(config.printCssPath),
+  });
   return {
     config,
     db,
+    exports,
+    start() {
+      worker?.start();
+      exports.start();
+    },
+    async stop() {
+      await worker?.stop();
+      db.close();
+    },
     events,
     meta: new MetaRepository(db),
     assets,
