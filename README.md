@@ -1,2 +1,159 @@
-# markdown-screenshot-editor
-Markdown + screenshot editor: inline-formatting markdown editor, non-destructive screenshot annotation, and async, deterministic PDF export.
+# Pages: markdown and screenshot editor
+
+Pages is a small writing tool for documentation teams. You write in a single editor where
+markdown formats as you type. You can paste, drop or upload screenshots anywhere, then
+annotate, blur and crop them without leaving the page. Any document downloads as a PDF in
+the background. Documents are stored as markdown. Screenshot edits are stored
+non-destructively, so every annotation and crop stays editable. Version history covers both
+text and screenshots.
+
+![Editor](docs/images/editor.png)
+
+| Screenshot editor | Export tray |
+| --- | --- |
+| ![Screenshot editor](docs/images/screenshot-editor.png) | ![Export tray](docs/images/export-tray.png) |
+
+| Version history | Exported PDF (sample 3, with blur, callouts and crop) |
+| --- | --- |
+| ![History](docs/images/history.png) | ![PDF pages](docs/images/pdf-pages.png) |
+
+## Quick start
+
+One command, with Node.js 22.12 or newer:
+
+```bash
+npm start
+```
+
+It installs dependencies and Playwright's Chromium on first run, builds the app, and serves
+everything on http://localhost:3000. On first start it imports the three documents in
+`samples/` (images included). Data is stored in `./data`.
+
+Or with Docker (official Playwright image, data in `./data`):
+
+```bash
+docker compose up --build
+```
+
+Development mode with hot reload (web on :5173, API on :3000):
+
+```bash
+npm run dev
+```
+
+## Feature tour
+
+**Writing**
+- Typora/Notion-style inline markdown: `#`–`######`, `-`, `1.`, `- [ ]`, `>`, a code fence
+  followed by a language, `---`, `**bold**`, `*italic*`, `` `code` ``, `[text](url)`.
+- GFM tables with a row and column toolbar; code blocks with syntax highlighting and a
+  language picker; task lists.
+- `/` opens a block menu. Selecting text shows a formatting bar. `Ctrl/⌘+K` adds or edits a
+  link; pasting a URL over a selection links it. Pasting markdown source inserts formatted content.
+- Every command has a keyboard shortcut (`Ctrl/⌘+/` lists them).
+- Sidebar: new document, search, rename, delete with undo, and import of a `.md` file with its
+  images (relative image paths become editable screenshots).
+
+**Never losing work**
+- Autosave about half a second after you stop typing. The save indicator shows
+  Saving / Saved / Offline / Conflict.
+- Every change is buffered in the browser before the server confirms it. A reload, crash or
+  offline period never loses text. Pending changes are flushed when the tab closes.
+- Saves are checked against the document's revision. Two tabs cannot overwrite each other
+  silently: you choose which version wins, and the other is kept in history.
+
+**Screenshots**
+- Paste from the clipboard, drag and drop, or upload. Each upload shows a placeholder with
+  progress, and failures can be retried. Identical images are stored once.
+- Clicking a screenshot opens a full-screen editor over the document. Tools: select / move /
+  resize, rectangle, ellipse, arrow, line, text, blur or pixelate, crop (with reset). Colours,
+  stroke and font sizes, zoom, nudging with arrow keys, undo/redo for every operation.
+- The original image is never modified. Reopening a document shows every annotation as an
+  editable object and the crop as adjustable.
+
+**PDF export**
+- Export runs in the background, so you can keep typing. The tray shows queue position and
+  progress and offers the download as `<title>.pdf`.
+- The PDF uses the same fonts and typography as the editor and contains real, selectable
+  text, including annotation text. Headings appear as bookmarks.
+- Repeated exports of unchanged content are identical and served from a cache.
+
+**Version history**
+- Versions are saved automatically after a pause in writing, after screenshot edits, around
+  restores, and on demand with an optional name.
+- Each version shows what changed (words added and removed, screenshots added, removed or
+  edited). A read-only preview shows exactly what was saved. Restore is non-destructive and
+  can be undone.
+
+## How the hard cases are handled
+
+| Requirement | How | Verified by |
+| --- | --- | --- |
+| No screenshot split across pages | Each image is a `<figure>` with `break-inside: avoid`, sized server-side to fit the page with room for its heading. The 1920×3740 capture is scaled onto one page. | PDF checker: each image object appears on exactly one page |
+| No orphaned headings | Headings (and runs of headings) are wrapped with the following block in an unbreakable group, plus `break-after: avoid` | PDF checker: no page ends with a heading (tagged structure tree) |
+| Sharp large screenshots | Native pixels kept up to ~600 dpi at printed size: the 4K capture is embedded at 3840×2160 (~575 ppi). PNG stays lossless, JPEG is passed through. | `pdfimages -list`, zoom inspection |
+| Selectable text | Chromium text with static TrueType fonts (no Type 3); ligatures and alternates disabled so copied text matches; annotation text is SVG text | Checker extracts text; e2e asserts headings |
+| Annotations and crops in the exact position | One shared SVG renderer for editor, PDF and flattened image; coordinates in original pixels | Visual comparison; e2e |
+| Redacted content stays redacted | Exports embed a raster with blur and crop already applied; the original pixels are not in the PDF | `pdfimages` lists only the cropped, blurred raster |
+| Identical repeat exports | Bundled fonts, in-memory resources, waits for fonts and images, fixed metadata, normalized structure ids | Byte equality in `renderPdf.test.ts` and e2e |
+| Tables and code across pages | Rows never split, header row repeats; code wraps instead of overflowing | Visual inspection of sample 2 |
+
+## Tests
+
+```bash
+npm run typecheck && npm run lint && npm test   # 69 unit and integration tests
+npm run build && npm run test:e2e               # 8 Playwright end-to-end tests
+npm run test:load                               # 20 concurrent exports
+npm run check:pdf -- path/to/file.pdf           # pages, images per page, split images, orphaned headings
+```
+
+- Unit and integration: markdown round trip on all samples, the screenshot edit model and
+  undo/redo reducer, autosave (debounce, conflicts, offline), document/image/version APIs,
+  the export queue (cache, coalescing, ordering, retries, crash recovery, 429s), cache keys,
+  and a real Chromium render of every sample (byte-identical repeats, hard-case checks).
+- End to end: inline markdown and reload, slash menu, offline edits, paste + annotate +
+  crop + reload + edit again, export while typing with PDF checks, identical repeat exports,
+  version save / preview / restore / undo.
+- CI (GitHub Actions) runs all of the above on every push.
+
+### Load test results
+
+`npm run test:load` fires 20 export requests at once: 10 distinct documents, each requested
+twice. Meanwhile it saves a document every 100 ms to measure whether the editor's API stays
+responsive. Every resulting PDF is downloaded and checked.
+
+| Metric | Local (4 vCPU container) | GitHub Actions runner |
+| --- | --- | --- |
+| Accepted / completed / failed | 20 / 20 / 0 | 20 / 20 / 0 |
+| PDFs passing split-image and orphaned-heading checks | 20 / 20 | 20 / 20 |
+| Wall time for all 20 exports | 2.3 s | 3.1 s |
+| Time to complete, p50 / p95 | 1.6 s / 2.3 s | 2.1 s / 3.1 s |
+| Save latency before load, p50 / p95 | 3 ms / 5 ms | 2 ms / 3 ms |
+| Save latency during load, p50 / p95 / max | 3 ms / 7 ms / 13 ms | 3 ms / 6 ms / 16 ms |
+
+With `REQUESTS=60`: 60/60 completed in 6.0 s, with save latency p95 6 ms. Killing Chromium
+or the worker process during an export does not fail the job: it is retried, and the
+supervisor restarts the worker.
+
+## Project structure
+
+```
+apps/
+  web/          React + Vite SPA (editor, screenshot editor, export tray, history)
+  server/       Fastify API, SQLite, export queue; src/export/worker runs in a child process
+packages/
+  shared/       Schemas, markdown <-> editor bridge, SVG renderer, bundled fonts
+samples/        The three sample documents (imported on first start)
+scripts/        start, load test, PDF checker, e2e server, screenshot capture
+e2e/            Playwright tests
+docs/           Requirements, plan, status, architecture, decisions, extending, submission note
+```
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md): system diagram, data model, request flows, the
+  shared renderer, concurrency and failure handling, determinism.
+- [Decisions](docs/DECISIONS.md): what was chosen, the alternatives, and the tradeoffs.
+- [Extending](docs/EXTENDING.md): adding an annotation tool, a markdown block or an export option.
+- [Submission note](docs/SUBMISSION_NOTE.md): key decisions, what does not work yet, and next steps.
+- [Requirements](docs/REQUIREMENTS.md), [Plan](docs/PLAN.md), [Status](docs/STATUS.md).
