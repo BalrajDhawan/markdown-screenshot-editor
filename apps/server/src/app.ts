@@ -47,7 +47,14 @@ export async function buildApp(ctx: AppContext, options: BuildAppOptions = {}): 
 function registerSpa(app: FastifyInstance, distDir: string): void {
   const hasBuild = existsSync(join(distDir, 'index.html'));
   if (hasBuild) {
-    void app.register(fastifyStatic, { root: distDir, wildcard: false, index: false, maxAge: '1h' });
+    void app.register(fastifyStatic, {
+      root: distDir,
+      index: 'index.html',
+      cacheControl: false,
+      // Hashed build assets never change; the HTML shell must always be revalidated.
+      setHeaders: (reply, path) =>
+        reply.header('Cache-Control', path.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache'),
+    });
   }
   app.setNotFoundHandler((request, reply) => {
     if (request.url.startsWith('/api/') || request.method !== 'GET') {

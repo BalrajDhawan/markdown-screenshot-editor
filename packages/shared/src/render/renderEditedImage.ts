@@ -51,7 +51,10 @@ export function renderEditedImage(input: RenderInput): SvgElement {
 
   for (const annotation of edit.annotations) {
     const shape = renderShape(annotation);
-    if (shape) layers.push(shape);
+    if (shape) {
+      shape.attrs['data-annotation'] = annotation.id;
+      layers.push(shape);
+    }
   }
 
   const children: SvgChild[] = [];

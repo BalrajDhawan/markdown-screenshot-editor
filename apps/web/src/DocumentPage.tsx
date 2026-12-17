@@ -10,6 +10,8 @@ import { toast } from './components/toasts';
 import { DocumentEditor } from './editor/DocumentEditor';
 import { TitleField } from './components/TitleField';
 import { upsertDocument } from './lib/documentsStore';
+import { getImageRecord } from './lib/imageStore';
+import { ScreenshotEditor } from './screenshot/ScreenshotEditor';
 import { useStore } from './lib/store';
 import { DocumentSync } from './persistence/documentSync';
 import { clearWal, readWal, type WalEntry } from './persistence/wal';
@@ -84,6 +86,12 @@ function LoadedDocument({ doc, initialMarkdown, recovery }: { doc: DocumentDetai
       }),
   );
   const status = useStore(sync.status);
+  const [editingImageId, setEditingImageId] = useState<string | null>(null);
+  const editingRecord = editingImageId ? getImageRecord(editingImageId) : null;
+  const openImageEditor = useCallback((imageId: string) => {
+    editorRef.current?.commands.blur();
+    setEditingImageId(imageId);
+  }, []);
 
   useEffect(() => () => sync.destroy(), [sync]);
 
@@ -175,9 +183,20 @@ function LoadedDocument({ doc, initialMarkdown, recovery }: { doc: DocumentDetai
             initialMarkdown={initialMarkdown}
             onChange={() => sync.markDirty()}
             onReady={onReady}
+            openImageEditor={openImageEditor}
           />
         </article>
       </div>
+      {editingRecord && (
+        <ScreenshotEditor
+          record={editingRecord}
+          documentId={doc.id}
+          onClose={() => {
+            setEditingImageId(null);
+            editorRef.current?.commands.focus();
+          }}
+        />
+      )}
     </div>
   );
 }

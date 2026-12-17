@@ -1,0 +1,307 @@
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { ImageRecord } from '@mse/shared';
+import { visibleRect } from '@mse/shared/render';
+import { ApiError } from '../api/client';
+import { imagesApi } from '../api/images';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Icon } from '../components/Icon';
+import { toast } from '../components/toasts';
+import { primeImageRecord } from '../lib/imageStore';
+import { shortcut } from '../lib/platform';
+import { Canvas } from './Canvas';
+import { canRedo, canUndo, historyReducer, initHistory } from './history';
+import {
+  applyStyle,
+  DEFAULT_STYLE,
+  editsEqual,
+  findAnnotation,
+  removeAnnotation,
+  replaceAnnotation,
+  scaleUnit,
+  translate,
+  type Style,
+  type Tool,
+} from './model';
+import { HistoryControls, StyleControls, TOOLS, ToolPicker } from './Toolbar';
+import './screenshot-editor.css';
+
+const STYLE_KEY = 'mse.annotationStyle';
+
+function loadStyle(): Style {
+  try {
+    return { ...DEFAULT_STYLE, ...(JSON.parse(localStorage.getItem(STYLE_KEY) ?? '{}') as Partial<Style>) };
+  } catch {
+    return DEFAULT_STYLE;
+  }
+}
+
+interface Props {
+  record: ImageRecord;
+  documentId: string;
+  onClose: () => void;
+  /** Called after a successful save (e.g. to record a version). */
+  onSaved?: (record: ImageRecord) => void;
+}
+
+const HINTS: Record<Tool, string> = {
+  select: 'Click to select. Drag to move, use handles to resize. Double-click text to edit.',
+  rect: 'Drag to draw. Hold Shift for a square.',
+  ellipse: 'Drag to draw. Hold Shift for a circle.',
+  arrow: 'Drag from tail to tip. Hold Shift to snap to 45°.',
+  line: 'Drag to draw. Hold Shift to snap to 45°.',
+  text: 'Click to place text. Esc or Cmd/Ctrl+Enter to finish.',
+  blur: 'Drag over sensitive details. Exported PDFs contain only the blurred pixels.',
+  crop: 'Drag the handles or draw a new area. The original is kept, so crops can be reset any time.',
+};
+
+/** Full-screen workspace over the document (which stays mounted underneath). */
+export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved }: Props) {
+  const [record, setRecord] = useState(initial);
+  const [history, dispatch] = useReducer(historyReducer, initial.edit, initHistory);
+  const [tool, setToolState] = useState<Tool>('select');
+  const [style, setStyleState] = useState(loadStyle);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [editingTextId, setEditingTextId] = useState<string | null>(null);
+  const [zoom, setZoom] = useState<'fit' | number>('fit');
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
+  const [saving, setSaving] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [conflict, setConflict] = useState<ImageRecord | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Take focus away from the document so no keystroke can reach it while editing.
+  useEffect(() => {
+    rootRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const edit = history.present;
+  const image = { width: record.width, height: record.height };
+  const unit = scaleUnit(image);
+  const dirty = !editsEqual(edit, record.edit);
+  const selected = findAnnotation(edit, selectedId);
+
+  const view = tool === 'crop' ? { x: 0, y: 0, ...image } : visibleRect(edit, image);
+  const fitScale = stageSize.width
+    ? Math.min((stageSize.width - 64) / view.width, (stageSize.height - 64) / view.height, 2)
+    : 0;
+  const scale = zoom === 'fit' ? fitScale : zoom;
+
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setStageSize({ width: el.clientWidth, height: el.clientHeight }));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const setTool = useCallback((next: Tool) => {
+    setToolState(next);
+    setEditingTextId(null);
+    if (next !== 'select') setSelectedId(null);
+  }, []);
+
+  const setStyle = (patch: Partial<Style>) => {
+    const next = { ...style, ...patch };
+    setStyleState(next);
+    localStorage.setItem(STYLE_KEY, JSON.stringify(next));
+    if (selected) dispatch({ type: 'commit', edit: replaceAnnotation(edit, applyStyle(selected, patch, unit)) });
+  };
+
+  const deleteSelected = useCallback(() => {
+    if (!selectedId) return;
+    dispatch({ type: 'commit', edit: removeAnnotation(edit, selectedId) });
+    setSelectedId(null);
+  }, [edit, selectedId]);
+
+  const finishText = (id: string, text: string) => {
+    const a = findAnnotation(edit, id);
+    if (a?.type === 'text') {
+      const next = text.trim() ? replaceAnnotation(edit, { ...a, text: text.replace(/\s+$/, '') }) : removeAnnotation(edit, id);
+      dispatch({ type: 'preview', edit: next });
+      if (!text.trim()) setSelectedId(null);
+    }
+    dispatch({ type: 'endGesture' });
+    setEditingTextId(null);
+  };
+
+  const save = useCallback(
+    async (baseEditRev = record.editRev) => {
+      if (saving) return;
+      setSaving(true);
+      try {
+        const saved = await imagesApi.saveEdit(record.id, edit, baseEditRev, documentId);
+        primeImageRecord(saved);
+        onSaved?.(saved);
+        onClose();
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 409 && err.body.current) setConflict(err.body.current as ImageRecord);
+        else toast(`Could not save the screenshot: ${(err as Error).message}`, { tone: 'error' });
+      } finally {
+        setSaving(false);
+      }
+    },
+    [saving, record, edit, documentId, onSaved, onClose],
+  );
+
+  const requestClose = useCallback(() => (dirty ? setConfirmClose(true) : onClose()), [dirty, onClose]);
+
+  // Keyboard: tools, undo/redo, delete, nudge, save, close. Captured so the document never sees them.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (confirmClose || editingTextId) return;
+      const mod = e.metaKey || e.ctrlKey;
+      const key = e.key.toLowerCase();
+      const inField = (e.target as HTMLElement).closest('input, textarea, select');
+      if (mod && key === 'z') {
+        e.preventDefault();
+        dispatch({ type: e.shiftKey ? 'redo' : 'undo' });
+      } else if (mod && key === 'y') {
+        e.preventDefault();
+        dispatch({ type: 'redo' });
+      } else if (mod && (key === 's' || key === 'enter')) {
+        e.preventDefault();
+        void save();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        if (tool === 'crop') setTool('select');
+        else if (selectedId) setSelectedId(null);
+        else requestClose();
+      } else if (e.key === 'Enter' && tool === 'crop') {
+        e.preventDefault();
+        setTool('select');
+      } else if ((e.key === 'Backspace' || e.key === 'Delete') && selectedId && !inField) {
+        e.preventDefault();
+        deleteSelected();
+      } else if (e.key.startsWith('Arrow') && selected && !inField) {
+        e.preventDefault();
+        const step = (e.shiftKey ? 10 : 1) * unit;
+        const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+        const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+        dispatch({ type: 'commit', edit: replaceAnnotation(edit, translate(selected, dx, dy)) });
+      } else if (!mod && !e.altKey && !inField) {
+        const match = TOOLS.find((t) => t.key.toLowerCase() === key);
+        if (match) setTool(match.id);
+        else if (key === '0') setZoom('fit');
+        else if (key === '1') setZoom(1);
+        else return;
+        e.preventDefault();
+      } else {
+        return;
+      }
+      e.stopPropagation();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [confirmClose, editingTextId, tool, selectedId, selected, edit, unit, save, requestClose, deleteSelected, setTool]);
+
+  const styleKind = selected ? selected.type : tool === 'select' || tool === 'crop' ? 'none' : tool;
+  const zoomBy = (factor: number) => setZoom(Math.min(4, Math.max(0.05, scale * factor)));
+
+  return createPortal(
+    <div ref={rootRef} tabIndex={-1} className="shot-overlay" role="dialog" aria-modal="true" aria-label="Screenshot editor">
+      <header className="shot-toolbar">
+        <ToolPicker tool={tool} onTool={setTool} />
+        {tool === 'crop' ? (
+          <div className="shot-group">
+            <button className="btn btn-sm btn-outline" disabled={!edit.crop} onClick={() => dispatch({ type: 'commit', edit: { ...edit, crop: null } })}>
+              Reset crop
+            </button>
+            <button className="btn btn-sm btn-secondary" onClick={() => setTool('select')}>
+              Done <span className="kbd">Enter</span>
+            </button>
+          </div>
+        ) : (
+          <StyleControls kind={styleKind} style={style} onStyle={setStyle} />
+        )}
+        <HistoryControls
+          canUndo={canUndo(history)}
+          canRedo={canRedo(history)}
+          onUndo={() => dispatch({ type: 'undo' })}
+          onRedo={() => dispatch({ type: 'redo' })}
+          canDelete={Boolean(selected)}
+          onDelete={deleteSelected}
+        />
+        <div className="shot-spacer" />
+        <div className="shot-group shot-zoom">
+          <button className="icon-btn" aria-label="Zoom out" title="Zoom out" onClick={() => zoomBy(1 / 1.25)}>
+            −
+          </button>
+          <button className="btn btn-sm btn-ghost" onClick={() => setZoom('fit')} title="Fit (0)">
+            {Math.round(scale * 100)}%
+          </button>
+          <button className="icon-btn" aria-label="Zoom in" title="Zoom in" onClick={() => zoomBy(1.25)}>
+            +
+          </button>
+        </div>
+        <button className="btn btn-outline" onClick={requestClose}>
+          Cancel
+        </button>
+        <button className="btn btn-primary" onClick={() => void save()} disabled={saving} title={`Save (${shortcut('Mod+S')})`}>
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+      </header>
+
+      {conflict && (
+        <div className="banner banner-warn" role="alert">
+          <Icon name="alert" />
+          <span>This screenshot was changed in another tab while you were editing.</span>
+          <button className="btn btn-sm btn-outline" onClick={() => { setConflict(null); void save(conflict.editRev); }}>
+            Overwrite with mine
+          </button>
+          <button
+            className="btn btn-sm btn-ghost"
+            onClick={() => {
+              setRecord(conflict);
+              primeImageRecord(conflict);
+              dispatch({ type: 'reset', edit: conflict.edit });
+              setConflict(null);
+            }}
+          >
+            Load theirs
+          </button>
+        </div>
+      )}
+
+      <div className={`shot-stage${zoom === 'fit' ? ' is-fit' : ''}`} ref={stageRef}>
+        {scale > 0 && (
+          <Canvas
+            record={record}
+            edit={edit}
+            tool={tool}
+            style={style}
+            unit={unit}
+            scale={scale}
+            selectedId={selectedId}
+            editingTextId={editingTextId}
+            dispatch={dispatch}
+            onSelect={setSelectedId}
+            onEditText={setEditingTextId}
+            onFinishText={finishText}
+          />
+        )}
+      </div>
+      <footer className="shot-footer">
+        <span>{HINTS[tool]}</span>
+        <span className="shot-footer-meta">
+          {view.width} × {view.height}px {edit.crop ? '(cropped)' : ''} · {edit.annotations.length} annotation
+          {edit.annotations.length === 1 ? '' : 's'}
+        </span>
+      </footer>
+
+      {confirmClose && (
+        <ConfirmDialog
+          title="Discard changes?"
+          body="Your annotations on this screenshot have not been saved."
+          confirmLabel="Discard"
+          cancelLabel="Keep editing"
+          tone="danger"
+          onCancel={() => setConfirmClose(false)}
+          onConfirm={onClose}
+        />
+      )}
+    </div>,
+    document.body,
+  );
+}
