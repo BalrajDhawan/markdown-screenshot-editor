@@ -16,14 +16,33 @@ const dataDir = mkdtempSync(join(tmpdir(), 'mse-shots-'));
 mkdirSync(OUT, { recursive: true });
 
 const server = spawn(process.execPath, ['apps/server/dist/index.js'], {
-  env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: dataDir, VERSION_IDLE_MS: '800', LOG_LEVEL: 'warn' },
+  env: {
+    ...process.env,
+    PORT: String(PORT),
+    HOST: '127.0.0.1',
+    DATA_DIR: dataDir,
+    VERSION_IDLE_MS: '800',
+    LOG_LEVEL: 'warn',
+  },
   stdio: 'inherit',
 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-for (let i = 0; i < 100 && !(await fetch(`${BASE}/api/health`).then((r) => r.ok, () => false)); i++) await sleep(200);
+for (
+  let i = 0;
+  i < 100 &&
+  !(await fetch(`${BASE}/api/health`).then(
+    (r) => r.ok,
+    () => false,
+  ));
+  i++
+)
+  await sleep(200);
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+const page = await browser.newPage({
+  viewport: { width: 1440, height: 900 },
+  deviceScaleFactor: 2,
+});
 const shot = (name) => page.screenshot({ path: `${OUT}/${name}.png` });
 
 try {
@@ -70,7 +89,9 @@ try {
   await page.locator('.doc-row-link', { hasText: 'Webhook' }).click();
   await page.waitForSelector('.doc-prose h1');
   await page.getByRole('button', { name: 'Export PDF' }).click();
-  await page.waitForSelector('.export-row.is-running, .export-row.is-queued', { timeout: 5000 }).catch(() => {});
+  await page
+    .waitForSelector('.export-row.is-running, .export-row.is-queued', { timeout: 5000 })
+    .catch(() => {});
   await shot('export-tray');
   await page.waitForSelector('.export-row.is-done >> nth=1', { timeout: 60_000 });
 
@@ -87,16 +108,30 @@ try {
   // 5. Exported PDF pages
   const docs = await (await fetch(`${BASE}/api/documents`)).json();
   const checkout = docs.find((d) => d.title.startsWith('Checkout'));
-  let job = await (await fetch(`${BASE}/api/documents/${checkout.id}/exports`, { method: 'POST' })).json();
+  let job = await (
+    await fetch(`${BASE}/api/documents/${checkout.id}/exports`, { method: 'POST' })
+  ).json();
   while (job.status === 'queued' || job.status === 'running') {
     await sleep(300);
     job = await (await fetch(`${BASE}/api/exports/${job.id}`)).json();
   }
   const pdfPath = join(dataDir, 'checkout.pdf');
-  writeFileSync(pdfPath, Buffer.from(await (await fetch(`${BASE}${job.downloadUrl}`)).arrayBuffer()));
+  writeFileSync(
+    pdfPath,
+    Buffer.from(await (await fetch(`${BASE}${job.downloadUrl}`)).arrayBuffer()),
+  );
   try {
     execFileSync('pdftoppm', ['-r', '60', '-png', pdfPath, join(dataDir, 'page')]);
-    execFileSync('montage', [join(dataDir, 'page-*.png'), '-tile', 'x1', '-geometry', '+12+12', '-background', '#F3ECE0', `${OUT}/pdf-pages.png`]);
+    execFileSync('montage', [
+      join(dataDir, 'page-*.png'),
+      '-tile',
+      'x1',
+      '-geometry',
+      '+12+12',
+      '-background',
+      '#F3ECE0',
+      `${OUT}/pdf-pages.png`,
+    ]);
   } catch {
     console.warn('pdftoppm/montage not available: skipped pdf-pages.png');
   }
