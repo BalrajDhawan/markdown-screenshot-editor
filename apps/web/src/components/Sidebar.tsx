@@ -10,7 +10,13 @@ import { Icon } from './Icon';
 import { toast } from './toasts';
 import './sidebar.css';
 
-export function Sidebar({ activeId, onCreate }: { activeId: string | null; onCreate: () => void }) {
+interface SidebarProps {
+  activeId: string | null;
+  onCreate: () => void;
+  onShowShortcuts: () => void;
+}
+
+export function Sidebar({ activeId, onCreate, onShowShortcuts }: SidebarProps) {
   const { items, query, error } = useStore(documentsStore);
   const [search, setSearch] = useState(query);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -37,9 +43,12 @@ export function Sidebar({ activeId, onCreate }: { activeId: string | null; onCre
         <span className="brand-mark" aria-hidden="true" />
         <span className="brand-name">Pages</span>
       </div>
-      <button className="btn btn-primary sidebar-new" onClick={onCreate} title={`New document (${shortcut('Mod+Alt+N')})`}>
-        <Icon name="plus" /> New document
-      </button>
+      <div className="sidebar-actions">
+        <button className="btn btn-primary sidebar-new" onClick={onCreate} title={`New document (${shortcut('Mod+Alt+N')})`}>
+          <Icon name="plus" /> New document
+        </button>
+        <ImportButton />
+      </div>
       <label className="sidebar-search">
         <Icon name="search" />
         <span className="sr-only">Search documents</span>
@@ -61,7 +70,50 @@ export function Sidebar({ activeId, onCreate }: { activeId: string | null; onCre
         )}
         {items?.map((doc) => <DocumentRow key={doc.id} doc={doc} active={doc.id === activeId} />)}
       </div>
+      <footer className="sidebar-footer">
+        <button className="btn btn-ghost btn-sm" onClick={onShowShortcuts}>
+          <span className="kbd">{shortcut('Mod+/')}</span> Keyboard shortcuts
+        </button>
+      </footer>
     </aside>
+  );
+}
+
+/** Import a .md file plus its images; relative image paths become editable screenshots. */
+function ImportButton() {
+  const [busy, setBusy] = useState(false);
+  const pick = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.accept = '.md,.markdown,text/markdown,image/png,image/jpeg,image/webp,image/gif';
+    input.onchange = async () => {
+      const files = Array.from(input.files ?? []);
+      if (!files.length) return;
+      setBusy(true);
+      try {
+        const doc = await documentsApi.importFiles(files);
+        upsertDocument(doc);
+        navigate(documentPath(doc.id));
+        toast(`Imported “${doc.title}”`, { tone: 'success' });
+      } catch (err) {
+        toast(`Import failed: ${(err as Error).message}`, { tone: 'error' });
+      } finally {
+        setBusy(false);
+      }
+    };
+    input.click();
+  };
+  return (
+    <button
+      className="icon-btn sidebar-import"
+      onClick={pick}
+      disabled={busy}
+      aria-label="Import markdown"
+      title="Import a .md file (select it together with its images)"
+    >
+      <Icon name="download" style={{ transform: 'rotate(180deg)' }} />
+    </button>
   );
 }
 

@@ -59,6 +59,31 @@ describe('images API', () => {
     expect(copy.documentId).toBe('doc_other');
   });
 
+  it('imports an uploaded markdown file with its images', async () => {
+    const boundary = '----import';
+    const part = (name: string, type: string, data: Buffer) =>
+      Buffer.concat([
+        Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="files"; filename="${name}"\r\nContent-Type: ${type}\r\n\r\n`),
+        data,
+        Buffer.from('\r\n'),
+      ]);
+    const payload = Buffer.concat([
+      part('guide.md', 'text/markdown', Buffer.from('# Guide\n\n![a](./images/a.png)\n\n![missing](./images/b.png)\n')),
+      part('a.png', 'image/png', await pngBytes(20, 20)),
+      Buffer.from(`--${boundary}--\r\n`),
+    ]);
+    const res = await t.app.inject({
+      method: 'POST',
+      url: '/api/import',
+      payload,
+      headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().title).toBe('Guide');
+    expect(res.json().markdown).toMatch(/!\[a\]\(\/api\/images\/img_/);
+    expect(res.json().markdown).toContain('![missing](./images/b.png)');
+  });
+
   it('imports markdown with relative images and refuses paths outside the folder', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'mse-import-'));
     mkdirSync(join(dir, 'images'));

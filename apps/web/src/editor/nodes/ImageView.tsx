@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
 import { imageIdFromSrc } from '@mse/shared/markdown';
 import { renderEditedImage, visibleRect } from '@mse/shared/render';
@@ -75,9 +75,17 @@ function ManagedImage({ imageId, alt }: { imageId: string; alt: string }) {
 }
 
 function ExternalImage({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <div className="doc-image-missing" role="img" aria-label={alt} data-drag-handle="">
+        <Icon name="alert" /> Image not found: <code>{src}</code>
+      </div>
+    );
+  }
   return (
     <div className="doc-image-frame is-external" data-drag-handle="">
-      <img src={src} alt={alt} loading="lazy" />
+      <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />
       <span className="doc-image-hint is-static" aria-hidden="true">
         External image
       </span>

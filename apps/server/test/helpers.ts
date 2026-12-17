@@ -6,13 +6,14 @@ import { loadConfig, type AppConfig } from '../src/config.js';
 import { createContext, type AppContext, type ContextOverrides } from '../src/context.js';
 import { buildApp } from '../src/app.js';
 import { exportRoutes } from '../src/routes/exports.js';
+import { importRoutes } from '../src/routes/imports.js';
 import { versionRoutes } from '../src/routes/versions.js';
 
 export async function createTestApp(overrides: Partial<AppConfig> = {}, contextOverrides: ContextOverrides = {}) {
   const dataDir = mkdtempSync(join(tmpdir(), 'mse-test-'));
   const config = { ...loadConfig(), dataDir, seedSamples: false, ...overrides };
   const ctx: AppContext = createContext(config, contextOverrides);
-  const app = await buildApp(ctx, { routes: [exportRoutes, versionRoutes] });
+  const app = await buildApp(ctx, { routes: [exportRoutes, versionRoutes, importRoutes] });
   return {
     ctx,
     app,

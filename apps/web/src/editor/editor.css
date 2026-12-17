@@ -77,6 +77,8 @@
   font-weight: 600;
 }
 .doc-prose code {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   padding: 0.12em 0.35em;
   border: 1px solid var(--hairline);
   border-radius: var(--radius);

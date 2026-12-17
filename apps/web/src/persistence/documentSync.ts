@@ -24,7 +24,7 @@ export interface SyncOptions {
   debounceMs?: number;
 }
 
-const WAL_THROTTLE_MS = 250;
+const CHECK_THROTTLE_MS = 200;
 const MAX_RETRY_MS = 30_000;
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('mse-documents') : null;
 
@@ -42,7 +42,7 @@ export class DocumentSync {
   private revision: number;
   private savedMarkdown: string;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
-  private walTimer: ReturnType<typeof setTimeout> | null = null;
+  private checkTimer: ReturnType<typeof setTimeout> | null = null;
   private inflight: Promise<void> | null = null;
   private pendingAfterInflight = false;
   private retryMs = 1000;
@@ -52,7 +52,7 @@ export class DocumentSync {
   constructor(private readonly options: SyncOptions) {
     this.revision = options.revision;
     this.savedMarkdown = options.savedMarkdown;
-    this.debounceMs = options.debounceMs ?? 600;
+    this.debounceMs = options.debounceMs ?? 450;
     this.status = createStore<SaveStatus>({ kind: 'saved', at: options.updatedAt });
     window.addEventListener('online', this.onOnline);
     window.addEventListener('pagehide', this.onPageHide);
@@ -64,13 +64,28 @@ export class DocumentSync {
     return this.revision;
   }
 
-  /** Call on every editor change. */
+  /**
+   * Call on every editor change. The real comparison happens on a short
+   * throttle, so structural no-ops (e.g. a trailing paragraph the editor adds)
+   * never flash "Saving…" or reach the server.
+   */
   markDirty(): void {
+    if (this.destroyed || this.checkTimer) return;
+    this.checkTimer = setTimeout(() => {
+      this.checkTimer = null;
+      this.checkForChanges();
+    }, CHECK_THROTTLE_MS);
+  }
+
+  private checkForChanges(): void {
     if (this.destroyed) return;
+    const markdown = this.options.getMarkdown();
+    if (markdown === this.savedMarkdown) return;
+    writeWal(this.options.documentId, { markdown, baseRevision: this.revision, savedAt: Date.now() });
     const status = this.status.get();
-    if (status.kind !== 'conflict' && status.kind !== 'offline' && status.kind !== 'saving') this.status.set({ kind: 'dirty' });
-    this.scheduleWal();
-    if (status.kind !== 'conflict') this.scheduleSave(this.debounceMs);
+    if (status.kind === 'conflict') return;
+    if (status.kind !== 'offline' && status.kind !== 'saving') this.status.set({ kind: 'dirty' });
+    this.scheduleSave(this.debounceMs);
   }
 
   /** Save now and wait. Throws if the document cannot be saved (conflict, offline). */
@@ -106,7 +121,7 @@ export class DocumentSync {
   destroy(): void {
     this.destroyed = true;
     this.clearSaveTimer();
-    if (this.walTimer) clearTimeout(this.walTimer);
+    if (this.checkTimer) clearTimeout(this.checkTimer);
     window.removeEventListener('online', this.onOnline);
     window.removeEventListener('pagehide', this.onPageHide);
     document.removeEventListener('visibilitychange', this.onVisibility);
@@ -134,14 +149,6 @@ export class DocumentSync {
   private clearSaveTimer(): void {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = null;
-  }
-
-  private scheduleWal(): void {
-    if (this.walTimer) return;
-    this.walTimer = setTimeout(() => {
-      this.walTimer = null;
-      this.writeWalNow();
-    }, WAL_THROTTLE_MS);
   }
 
   private writeWalNow(): void {

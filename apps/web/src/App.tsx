@@ -1,5 +1,6 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { documentsApi } from './api/documents';
+import { ShortcutsDialog } from './components/ShortcutsDialog';
 import { Sidebar } from './components/Sidebar';
 import { Toasts, toast } from './components/toasts';
 import { DocumentPage } from './DocumentPage';
@@ -7,10 +8,24 @@ import { HomePage } from './HomePage';
 import { ExportTray } from './exports/ExportTray';
 import { refreshDocuments, upsertDocument } from './lib/documentsStore';
 import { documentPath, navigate, useRoute } from './lib/router';
+import { Icon } from './components/Icon';
+import { shortcut } from './lib/platform';
 import './app.css';
+
+const SIDEBAR_KEY = 'mse.sidebarCollapsed';
 
 export function App() {
   const route = useRoute();
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => localStorage.getItem(SIDEBAR_KEY) === '1' || window.innerWidth < 900,
+  );
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed((collapsed) => {
+      localStorage.setItem(SIDEBAR_KEY, collapsed ? '0' : '1');
+      return !collapsed;
+    });
+  }, []);
 
   const createDocument = useCallback(async () => {
     try {
@@ -25,20 +40,37 @@ export function App() {
   useEffect(() => {
     void refreshDocuments();
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.altKey && e.code === 'KeyN') {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.altKey && e.code === 'KeyN') {
         e.preventDefault();
         void createDocument();
+      } else if (mod && e.key === '/') {
+        e.preventDefault();
+        setShowShortcuts((open) => !open);
+      } else if (mod && e.key === '\\') {
+        e.preventDefault();
+        toggleSidebar();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [createDocument]);
+  }, [createDocument, toggleSidebar]);
 
   const activeId = route.name === 'document' ? route.id : null;
 
   return (
-    <div className="app">
-      <Sidebar activeId={activeId} onCreate={() => void createDocument()} />
+    <div className={`app${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
+      {!sidebarCollapsed && (
+        <Sidebar activeId={activeId} onCreate={() => void createDocument()} onShowShortcuts={() => setShowShortcuts(true)} />
+      )}
+      <button
+        className="sidebar-toggle icon-btn"
+        onClick={toggleSidebar}
+        aria-label={sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
+        title={`${sidebarCollapsed ? 'Show' : 'Hide'} sidebar (${shortcut('Mod+\\')})`}
+      >
+        <Icon name="sidebar" />
+      </button>
       <main className="app-main">
         {route.name === 'document' ? (
           <DocumentPage key={route.id} documentId={route.id} />
@@ -46,6 +78,7 @@ export function App() {
           <HomePage onCreate={() => void createDocument()} />
         )}
       </main>
+      {showShortcuts && <ShortcutsDialog onClose={() => setShowShortcuts(false)} />}
       <ExportTray />
       <Toasts />
     </div>

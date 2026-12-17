@@ -40,3 +40,16 @@
   background: transparent;
   color: rgba(255, 251, 242, 0.75);
 }
+.sidebar-toggle {
+  position: fixed;
+  top: 11px;
+  left: calc(var(--sidebar-width) - 42px);
+  z-index: 30;
+  color: var(--muted);
+}
+.sidebar-collapsed .sidebar-toggle {
+  left: 10px;
+}
+.sidebar-collapsed .topbar {
+  padding-left: 52px;
+}

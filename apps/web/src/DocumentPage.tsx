@@ -129,6 +129,13 @@ function LoadedDocument({
 
   useEffect(() => () => sync.destroy(), [sync]);
 
+  useEffect(() => {
+    document.title = `${meta.title} · Pages`;
+    return () => {
+      document.title = 'Pages';
+    };
+  }, [meta.title]);
+
   const onReady = useCallback(
     (editor: Editor) => {
       editorRef.current = editor;

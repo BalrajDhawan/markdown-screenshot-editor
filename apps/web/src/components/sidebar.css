@@ -26,8 +26,26 @@
   font-size: 22px;
   letter-spacing: -0.01em;
 }
-.sidebar-new {
+.sidebar-actions {
+  display: flex;
+  gap: 6px;
   margin: 4px 14px 12px;
+}
+.sidebar-new {
+  flex: 1;
+}
+.sidebar-import {
+  width: 32px;
+  height: 32px;
+  border-color: var(--hairline-strong);
+  background: var(--surface);
+}
+.sidebar-footer {
+  padding: 8px 10px 12px;
+  border-top: 1px solid var(--hairline);
+}
+.sidebar-footer .btn {
+  color: var(--muted);
 }
 .sidebar-search {
   display: flex;
