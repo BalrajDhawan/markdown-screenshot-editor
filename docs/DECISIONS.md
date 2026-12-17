@@ -262,3 +262,37 @@ message and `retryAfter`. Values are configurable through environment variables.
 The preview of a version is server-rendered HTML from the same pipeline as the PDF,
 shown in a sandboxed iframe. It shows exactly what was saved, including image edits,
 without instantiating a second editor.
+
+## 21. Hosting the live demo on Render's free plan
+
+**Decision.** The demo runs on Render as a Docker web service from the root `Dockerfile`
+(`render.yaml`), auto-deployed from the working branch. The same image works anywhere Docker
+runs.
+
+**Alternatives.** Hugging Face Docker Spaces (2 vCPU / 16 GB, but now needs a paid plan); Fly.io
+or a small VM (more setup, not free); splitting the export worker onto a separate service.
+
+**Constraints and how the app adapts.** The free plan gives 0.1 CPU, 512 MB of RAM and an
+ephemeral disk, and the instance sleeps after about 15 minutes idle. Everything is tuned by
+environment variables, so the code path is identical to a normal machine:
+
+- `EXPORT_CONCURRENCY=1`: one Chromium page at a time; the durable queue holds the rest, so
+  10+ simultaneous requests all complete, just slower.
+- `EXPORT_MAX_DPI=300`: sharp downscales screenshots to at most 300 dpi at their printed size
+  before Chromium decodes them (4K capture: 3840 → about 2010 px wide). Still sharp on paper
+  and at moderate zoom, far less memory than native 4K.
+- `EXPORT_TIMEOUT_MS=300000`: at 0.1 CPU a render takes much longer than on a laptop.
+- `EXPORT_BROWSER_IDLE_MS=120000`: Chromium is closed when idle so the API keeps its memory.
+- `NODE_OPTIONS=--max-old-space-size=256` bounds the Node heap (API and worker each).
+- Chromium always runs with container-friendly flags (`--disable-dev-shm-usage`,
+  `--no-zygote`, no background services).
+
+**Tradeoffs.** Exports on the free plan are slow (tens of seconds each, queued one at a time) and
+use a lower raster resolution than the default 600 dpi. Data lives on the instance's disk, so
+the demo resets to the three samples on every deploy or restart. A persistent disk (paid plan)
+or object storage would fix that; the data directory is already a single `DATA_DIR`.
+
+The Docker image uses the official Playwright image (so Chromium and its system libraries match
+the Playwright version) and installs a compiler in the build stage only, because the image's
+Node 24 has no prebuilt `better-sqlite3` binary on every npm version. The runtime stage has no
+build tools.

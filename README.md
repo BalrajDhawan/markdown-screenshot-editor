@@ -41,6 +41,36 @@ Development mode with hot reload (web on :5173, API on :3000):
 npm run dev
 ```
 
+## Live demo and deployment
+
+**Live:** https://markdown-screenshot-editor.onrender.com
+
+It runs on Render's free plan (0.1 CPU, 512 MB RAM), so expect the following:
+
+- The instance sleeps after about 15 minutes without traffic. The first request after that
+  takes about a minute while it wakes up.
+- The disk is not persistent. Every deploy or restart resets the demo to the three sample
+  documents, so do not keep anything important there.
+- Exports run one at a time and take longer than on a laptop (see the measurements below).
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/BalrajDhawan/markdown-screenshot-editor)
+
+Deployment is defined in [`render.yaml`](render.yaml): one Docker web service built from the
+root `Dockerfile`, with a health check on `/healthz` and auto-deploy on push. To redeploy,
+push to the deployed branch, or use "Manual Deploy" in the Render dashboard. Render injects
+`PORT` (10000) and the server listens on `0.0.0.0:$PORT`. Small-host tuning is done entirely
+through environment variables in `render.yaml` (see `docs/DECISIONS.md`, entry 21):
+
+| Variable | Default | Render free | Purpose |
+| --- | --- | --- | --- |
+| `EXPORT_CONCURRENCY` | 3 | 1 | Chromium pages rendering at once |
+| `EXPORT_MAX_QUEUED` | 200 | 100 | Queue cap (429 beyond it) |
+| `EXPORT_TIMEOUT_MS` | 90000 | 300000 | Per-render timeout before a retry |
+| `EXPORT_MAX_DPI` | 600 | 300 | Screenshot resolution cap at printed size |
+| `EXPORT_IMAGE_THREADS` | library default | 1 | libvips threads for image preparation |
+| `EXPORT_BROWSER_IDLE_MS` | 300000 | 120000 | Close Chromium after this long idle |
+| `NODE_OPTIONS` | – | `--max-old-space-size=256` | Bounds each Node process heap |
+
 ## Feature tour
 
 **Writing**
@@ -130,6 +160,23 @@ responsive. Every resulting PDF is downloaded and checked.
 | Time to complete, p50 / p95 | 1.6 s / 2.3 s | 2.1 s / 3.1 s |
 | Save latency before load, p50 / p95 | 3 ms / 5 ms | 2 ms / 3 ms |
 | Save latency during load, p50 / p95 / max | 3 ms / 7 ms / 13 ms | 3 ms / 6 ms / 16 ms |
+
+**Render free-tier profile.** The same app under a hard 512 MB memory limit and a 0.1 CPU
+quota (Linux cgroup, Render's free plan), with the `render.yaml` settings, booted from an empty
+data directory:
+
+| Metric | 512 MB / 0.1 CPU |
+| --- | --- |
+| Boot to healthy, including seeding the samples | 13.8 s |
+| Idle memory | 69 MB |
+| 12 concurrent exports (6 distinct documents): completed / failed | 12 / 0 |
+| PDFs passing the checks | 12 / 12 |
+| Wall time for all 12 exports | 144 s (one render at a time) |
+| Peak resident memory (API + worker + Chromium) | 408 MB, no out-of-memory events |
+| Save latency during load, p50 / p95 / max | 4 ms / 199 ms / 1.2 s |
+
+At 0.1 CPU every request waits for its CPU slice, so the p95 save latency of about 200 ms
+appears before and during the load alike. Exports are slow there but all complete.
 
 With `REQUESTS=60`: 60/60 completed in 6.0 s, with save latency p95 6 ms. Killing Chromium
 or the worker process during an export does not fail the job: it is retried, and the

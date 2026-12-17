@@ -2,11 +2,16 @@ import { chromium, type Browser } from 'playwright';
 
 /**
  * Flags that keep Chromium lean and container-friendly: /dev/shm is tiny in
- * many containers, and no zygote or background services are needed for printing.
+ * many containers, and no zygote, GPU process or background services are needed
+ * for printing. Site isolation is off because pages only ever load one trusted
+ * in-memory origin (all other requests are blocked), which saves a process per page.
  */
 const CHROMIUM_ARGS = [
   '--font-render-hinting=none',
   '--disable-gpu',
+  '--in-process-gpu',
+  '--disable-site-isolation-trials',
+  '--disable-features=site-per-process,Translate,MediaRouter,OptimizationHints',
   '--no-first-run',
   '--disable-dev-shm-usage',
   '--no-zygote',
