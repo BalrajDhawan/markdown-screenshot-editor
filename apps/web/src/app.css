@@ -54,13 +54,26 @@
   padding-left: 52px;
 }
 /* Narrow screens: the sidebar floats over the document instead of squeezing it. */
+.sidebar-overlay-host {
+  display: contents;
+}
+.sidebar-backdrop {
+  display: none;
+}
 @media (max-width: 700px) {
-  .app > .sidebar {
+  .sidebar-overlay-host .sidebar {
     position: fixed;
     top: 0;
     bottom: 0;
     left: 0;
     z-index: 25;
     box-shadow: var(--shadow-panel);
+  }
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 24;
+    display: block;
+    background: rgba(28, 26, 22, 0.25);
   }
 }

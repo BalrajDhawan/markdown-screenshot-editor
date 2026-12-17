@@ -63,8 +63,9 @@ root `Dockerfile`, with a health check on `/healthz` and auto-deploy on push. To
 push to the deployed branch, or use "Manual Deploy" in the Render dashboard. Render injects
 `PORT` (10000) and the server listens on `0.0.0.0:$PORT`.
 
-Small hosts are handled automatically. At startup the server reads its memory limit (cgroup v2
-or v1, otherwise physical memory). Below 1.5 GB it switches export defaults to a low-memory
+Small hosts are detected automatically in common container setups. At startup the server
+reads its memory limit (the tightest cgroup v2 or v1 limit on its cgroup or a parent, otherwise
+physical memory). Below 1.5 GB it switches export defaults to a low-memory
 profile and logs `Export profile: low-memory …`. Any environment variable still overrides
 (`LOW_MEMORY=0` or `1` forces the profile). See `docs/DECISIONS.md`, entry 21.
 
@@ -77,7 +78,7 @@ profile and logs `Export profile: low-memory …`. Any environment variable stil
 | `EXPORT_IMAGE_THREADS` | library default | 1 | libvips threads for image preparation |
 | `EXPORT_BROWSER_IDLE_MS` | 300000 | 120000 | Close Chromium after this long idle |
 | `MAX_IMAGE_MEGAPIXELS` | 50 | 20 | Larger uploads are refused (bounds export memory) |
-| `NODE_OPTIONS` | – | `--max-old-space-size=256` | Bounds each Node process heap |
+| `NODE_OPTIONS` | – | – (set in `render.yaml`: `--max-old-space-size=256`) | Bounds each Node process heap |
 
 ## Feature tour
 
@@ -139,7 +140,7 @@ profile and logs `Export profile: low-memory …`. Any environment variable stil
 ## Tests
 
 ```bash
-npm run typecheck && npm run lint && npm test   # 85 unit and integration tests
+npm run typecheck && npm run lint && npm test   # 89 unit and integration tests
 npm run build && npm run test:e2e               # 9 Playwright end-to-end tests
 npm run test:load                               # 20 concurrent exports
 npm run check:pdf -- path/to/file.pdf           # pages, images per page, split images, orphaned headings

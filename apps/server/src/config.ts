@@ -49,30 +49,50 @@ export interface AppConfig {
 }
 
 /**
- * Memory available to this process: its cgroup limit (v2 or v1) when it has
- * one, otherwise physical memory. Containers report the host's memory in
- * os.totalmem(), so the cgroup is the number that matters there.
+ * Memory available to this process: the tightest cgroup limit on its own
+ * cgroup or any ancestor (v2 or v1), otherwise physical memory. Containers
+ * report the host's memory in os.totalmem(), so the cgroup is what matters.
  */
 export function memoryLimitBytes(): number {
   const total = totalmem();
+  const limits = cgroupMemoryFiles()
+    .map(readLimit)
+    .filter((v): v is number => v !== null && v < total);
+  return Math.min(total, ...limits);
+}
+
+/** Candidate limit files: each ancestor of this process's cgroup, plus the mount roots. */
+function cgroupMemoryFiles(): string[] {
+  const files = ['/sys/fs/cgroup/memory.max', '/sys/fs/cgroup/memory/memory.limit_in_bytes'];
+  let lines: string[];
   try {
-    for (const line of readFileSync('/proc/self/cgroup', 'utf8').split('\n')) {
-      const [, controllers, path] = line.split(':');
-      if (path === undefined) continue;
-      const file =
-        controllers === ''
-          ? join('/sys/fs/cgroup', path, 'memory.max')
-          : controllers?.split(',').includes('memory')
-            ? join('/sys/fs/cgroup/memory', path, 'memory.limit_in_bytes')
-            : null;
-      if (!file) continue;
-      const value = Number(readFileSync(file, 'utf8').trim());
-      if (Number.isFinite(value) && value > 0 && value < total) return value;
-    }
+    lines = readFileSync('/proc/self/cgroup', 'utf8').split('\n');
   } catch {
-    // No cgroup information (macOS, Windows, or restricted /proc): use physical memory.
+    return files; // No /proc (macOS, Windows): only the roots, which will not exist either.
   }
-  return total;
+  for (const line of lines) {
+    const [, controllers, path] = line.split(':');
+    if (path === undefined) continue;
+    const v2 = controllers === '';
+    if (!v2 && !controllers?.split(',').includes('memory')) continue;
+    for (let dir = path; dir && dir !== '/'; dir = dir.slice(0, dir.lastIndexOf('/')) || '/') {
+      files.push(
+        v2
+          ? join('/sys/fs/cgroup', dir, 'memory.max')
+          : join('/sys/fs/cgroup/memory', dir, 'memory.limit_in_bytes'),
+      );
+    }
+  }
+  return files;
+}
+
+function readLimit(file: string): number | null {
+  try {
+    const value = Number(readFileSync(file, 'utf8').trim()); // "max" (unlimited) parses as NaN
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Below this, export defaults switch to the low-memory profile (one page, 300 dpi, ...). */

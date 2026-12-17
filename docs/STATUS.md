@@ -9,12 +9,12 @@
 | M5 PDF export | done |
 | M6 Version history | done |
 | M7 Trupeer styling | done |
-| M8 E2E, CI, docs, deployment, review | review round 2 in progress |
+| M8 E2E, CI, docs, deployment, review | done |
 
 ## Verification
 
 - `npm run typecheck`, `npm run lint`, `npm run format:check`: clean.
-- `npm test`: 85 tests, including real Chromium renders of all samples and layout edge cases.
+- `npm test`: 89 tests, including real Chromium renders of all samples and layout edge cases.
 - `npm run test:e2e`: 9 tests; repeated full runs green after fixing an intermittent crash in
   the screenshot editor.
 - `npm run test:load`: 20/20 exports complete and pass PDF checks; save p95 under 10 ms.
@@ -34,3 +34,6 @@
    fix), 3 major (live service without the low-memory settings, long tokens in table cells,
    CJK headings over a tall image), minor items. All fixed; the low-memory profile is now
    detected automatically from the container's memory limit.
+3. Third independent review: no critical or major findings. Minor items fixed (memory limit
+   read from parent cgroups too, non-clickable links rendered as plain text, heading anchors
+   that work inside the PDF, a backdrop for the narrow-screen sidebar).

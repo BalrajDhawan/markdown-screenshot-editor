@@ -148,3 +148,8 @@
   margin: 4px;
   height: 30px;
 }
+@media (hover: none) and (pointer: coarse) {
+  .sidebar-footer {
+    display: none;
+  }
+}

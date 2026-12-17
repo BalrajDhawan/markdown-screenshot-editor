@@ -41,6 +41,7 @@ export function buildPrintHtml(
   showRawHtmlAsText(mdast);
   const hast = unified().use(remarkRehype).runSync(mdast) as Root;
 
+  addHeadingIds(hast);
   sanitizeLinks(hast);
   breakLongTokensInTables(hast);
   highlightCode(hast);
@@ -89,10 +90,33 @@ const SAFE_LINK = /^(https?:|mailto:|#)/i;
  * the internal print origin.
  */
 function sanitizeLinks(root: Root): void {
-  walk(root, (el) => {
-    if (el.tagName !== 'a') return;
-    const href = String(el.properties.href ?? '').trim();
-    if (!SAFE_LINK.test(href)) delete el.properties.href;
+  walk(root, (link) => {
+    if (link.tagName !== 'a') return;
+    const href = String(link.properties.href ?? '').trim();
+    if (SAFE_LINK.test(href)) return;
+    // Plain text, not a link-styled span that cannot be clicked.
+    link.tagName = 'span';
+    link.properties = {};
+  });
+}
+
+/**
+ * GitHub-style ids on headings (`## Step 1: Configure` -> `step-1-configure`),
+ * so in-document `#…` links become working links inside the PDF.
+ */
+function addHeadingIds(root: Root): void {
+  const used = new Map<string, number>();
+  walk(root, (heading) => {
+    if (!/^h[1-6]$/.test(heading.tagName)) return;
+    const base =
+      toString(heading)
+        .toLowerCase()
+        .trim()
+        .replace(/[^\p{L}\p{N}\s-]/gu, '')
+        .replace(/\s/g, '-') || 'section';
+    const count = used.get(base) ?? 0;
+    used.set(base, count + 1);
+    heading.properties.id = count ? `${base}-${count}` : base;
   });
 }
 

@@ -58,19 +58,36 @@ export function App() {
 
   const activeId = route.name === 'document' ? route.id : null;
 
-  // On narrow screens the sidebar overlays the page; close it once a document is chosen.
+  // On narrow screens the sidebar overlays the page: close it when a document is picked
+  // (even the one already open) or when the page behind it is tapped.
+  const isNarrow = () => window.matchMedia('(max-width: 700px)').matches;
   useEffect(() => {
-    if (activeId && window.matchMedia('(max-width: 700px)').matches) setSidebarCollapsed(true);
+    if (activeId && isNarrow()) setSidebarCollapsed(true);
   }, [activeId]);
 
   return (
     <div className={`app${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
       {!sidebarCollapsed && (
-        <Sidebar
-          activeId={activeId}
-          onCreate={() => void createDocument()}
-          onShowShortcuts={() => setShowShortcuts(true)}
-        />
+        <>
+          <div
+            className="sidebar-overlay-host"
+            onClick={(e) => {
+              if (isNarrow() && (e.target as Element).closest('.doc-row-link'))
+                setSidebarCollapsed(true);
+            }}
+          >
+            <Sidebar
+              activeId={activeId}
+              onCreate={() => void createDocument()}
+              onShowShortcuts={() => setShowShortcuts(true)}
+            />
+          </div>
+          <div
+            className="sidebar-backdrop"
+            aria-hidden="true"
+            onClick={() => setSidebarCollapsed(true)}
+          />
+        </>
       )}
       <button
         className="sidebar-toggle icon-btn"
