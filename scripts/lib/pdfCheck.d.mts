@@ -3,12 +3,14 @@ export interface PdfReport {
   pages: {
     number: number;
     textLength: number;
+    /** Extracted page text (lines separated by newlines). */
+    text: string;
     images: string[];
     lastBlock: string | null;
     headings: string[];
   }[];
   imageCount: number;
-  splitImages: { ref: string; width: number; height: number; pages: number[] }[];
+  splitImages: { page: number; width: number; height: number }[];
   orphanedHeadings: { page: number; heading: string }[];
   ok: boolean;
 }

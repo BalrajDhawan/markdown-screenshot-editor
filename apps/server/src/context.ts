@@ -76,7 +76,7 @@ export function createContext(config: AppConfig, overrides: ContextOverrides = {
     concurrency: config.export.concurrency,
     maxActive: config.export.maxQueued,
     limiter: new RateLimiter(config.export.rateBurst, config.export.rateRefillPerSec),
-    pipelineFingerprint: pipelineFingerprint(config.printCssPath),
+    pipelineFingerprint: pipelineFingerprint(config.printCssPath, { maxDpi: config.export.maxDpi }),
   });
   return {
     config,

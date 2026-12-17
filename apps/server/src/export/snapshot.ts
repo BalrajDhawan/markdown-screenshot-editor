@@ -31,7 +31,7 @@ export interface SnapshotImage {
  * Bump when print HTML generation or PDF post-processing code changes. Changes
  * to print.css and the font list are picked up automatically (see pipelineFingerprint).
  */
-export const EXPORT_PIPELINE_VERSION = 6;
+export const EXPORT_PIPELINE_VERSION = 7;
 
 export function captureSnapshot(ctx: AppContext, documentId: string): ExportSnapshot {
   const doc = ctx.documents.require(documentId);
@@ -61,9 +61,9 @@ export function captureSnapshot(ctx: AppContext, documentId: string): ExportSnap
 }
 
 /**
- * Content address of the output: same content and same renderer always means
- * the same PDF, so repeated exports are instant and identical. Image ids are
- * excluded (a duplicated placement renders the same); revision/time are excluded.
+ * Content address of the output: same content and same pipeline always means
+ * the same PDF, so repeated exports are instant and identical. Revision and
+ * timestamps are excluded; image ids are included because they appear in the markdown.
  */
 export function exportCacheKey(snapshot: ExportSnapshot, pipelineFingerprint: string): string {
   const images = Object.entries(snapshot.images).map(
@@ -81,14 +81,18 @@ export function exportCacheKey(snapshot: ExportSnapshot, pipelineFingerprint: st
     .digest('hex');
 }
 
-/** Identifies everything about the pipeline that affects output, besides the content. */
-export function pipelineFingerprint(printCssPath: string): string {
+/**
+ * Identifies everything about the pipeline that affects output, besides the
+ * content: code versions, fonts, the print stylesheet and output settings.
+ */
+export function pipelineFingerprint(printCssPath: string, settings: { maxDpi: number }): string {
   return createHash('sha256')
     .update(
       stableStringify({
         v: EXPORT_PIPELINE_VERSION,
         renderer: RENDERER_VERSION,
         fonts: FONT_FACES,
+        settings,
       }),
     )
     .update(readFileSync(printCssPath))

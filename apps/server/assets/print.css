@@ -56,6 +56,8 @@ body {
   font-feature-settings:
     'calt' 0,
     'liga' 0;
+  /* Like the editor: long unbreakable strings (tokens, URLs) wrap instead of being clipped. */
+  overflow-wrap: break-word;
 }
 .doc > * + * {
   margin-top: 0.8em;

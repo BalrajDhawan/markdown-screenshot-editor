@@ -1,11 +1,17 @@
 import type { Element, ElementContent, Root, RootContent } from 'hast';
+import { toString } from 'hast-util-to-string';
 import { common, createLowlight } from 'lowlight';
 import rehypeStringify from 'rehype-stringify';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 import { imageIdFromSrc, parseMarkdownToMdast } from '@mse/shared/markdown';
 import { escapeXml, renderEditedImage, toSvgString, visibleRect } from '@mse/shared/render';
-import { figureSizeMm } from './layout.js';
+import {
+  CONTENT_HEIGHT_MM,
+  figureMaxHeightAfterHeadingsMm,
+  figureSizeMm,
+  headingsHeightMm,
+} from './layout.js';
 import type { ExportSnapshot, SnapshotImage } from './snapshot.js';
 
 const lowlight = createLowlight(common);
@@ -32,6 +38,7 @@ export function buildPrintHtml(
   const mdast = parseMarkdownToMdast(snapshot.markdown);
   const hast = unified().use(remarkRehype).runSync(mdast) as Root;
 
+  sanitizeLinks(hast);
   highlightCode(hast);
   replaceTaskCheckboxes(hast);
   const imageIds = replaceImages(hast, snapshot, options);
@@ -43,6 +50,7 @@ export function buildPrintHtml(
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data:; script-src 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'">
 <title>${title}</title>
 <link rel="stylesheet" href="${options.stylesheetUrl}">
 <style>@page { @bottom-left { content: "${cssString(snapshot.title)}"; } }</style>
@@ -57,11 +65,27 @@ ${body}
   return { html, imageIds: [...new Set(imageIds)] };
 }
 
-function cssString(value: string): string {
-  return value
+/**
+ * Text for a CSS string inside an inline <style>. `<` and `>` are escaped too,
+ * so a title such as `</style><script>` can never leave the stylesheet.
+ */
+export function cssString(value: string): string {
+  return Array.from(value.slice(0, 120), (c) => (c.charCodeAt(0) < 32 || c === '\u007f' ? ' ' : c))
+    .join('')
     .replace(/[\\"]/g, '\\$&')
-    .replace(/[\n\r]/g, ' ')
-    .slice(0, 120);
+    .replace(/</g, '\\3C ')
+    .replace(/>/g, '\\3E ');
+}
+
+const SAFE_LINK = /^(https?:|mailto:|#|\/(?!\/))/i;
+
+/** Only web, mail and in-document links stay clickable in the PDF; anything else becomes plain text. */
+function sanitizeLinks(root: Root): void {
+  walk(root, (el) => {
+    if (el.tagName !== 'a') return;
+    const href = String(el.properties.href ?? '').trim();
+    if (!SAFE_LINK.test(href)) delete el.properties.href;
+  });
 }
 
 function isElement(node: RootContent | ElementContent | undefined, tag?: string): node is Element {
@@ -195,7 +219,11 @@ function figure(
       title: alt,
     });
     return el('figure', { className: ['figure'], dataImage: id }, [
-      el('div', { className: ['figure-frame'], style: frameStyle }, [raw(toSvgString(svg))]),
+      el(
+        'div',
+        { className: ['figure-frame'], style: frameStyle, dataPx: `${view.width}x${view.height}` },
+        [raw(toSvgString(svg))],
+      ),
     ]);
   }
 
@@ -212,37 +240,91 @@ function figure(
   vectors.attrs.preserveAspectRatio = 'none';
   vectors.attrs['aria-hidden'] = 'true';
   return el('figure', { className: ['figure'], dataImage: id }, [
-    el('div', { className: ['figure-frame'], style: frameStyle }, [
-      el('img', { src: url, alt, className: ['figure-raster'] }, []),
-      raw(toSvgString(vectors)),
-    ]),
+    el(
+      'div',
+      { className: ['figure-frame'], style: frameStyle, dataPx: `${view.width}x${view.height}` },
+      [el('img', { src: url, alt, className: ['figure-raster'] }, []), raw(toSvgString(vectors))],
+    ),
   ]);
 }
 
 /**
- * Wrap each heading (and any headings directly after it) together with the
- * next block so a heading can never end a page on its own.
+ * Keep headings with what follows, so a heading never ends a page:
+ * - a run of headings is wrapped with the next block in an unbreakable group;
+ * - a figure in such a group is shrunk if needed so heading and figure fit on
+ *   one page together (otherwise Chromium would have to split the figure);
+ * - a block too long for that (long code, table, list) is not wrapped: the
+ *   headings' `break-after: avoid` keeps them with its first lines instead of
+ *   pushing the whole block to a new page.
  */
 function keepHeadingsWithNextBlock(nodes: RootContent[]): RootContent[] {
   const out: RootContent[] = [];
-  let group: RootContent[] | null = null;
+  let headings: Element[] = [];
+  const flushHeadings = () => {
+    if (headings.length) out.push(el('div', { className: ['keep'] }, headings));
+    headings = [];
+  };
   for (const node of nodes) {
     if (isBlank(node)) continue;
-    const heading = isElement(node) && /^h[1-6]$/.test(node.tagName);
-    if (heading) {
-      group = group ?? [];
-      group.push(node);
+    if (isElement(node) && /^h[1-6]$/.test(node.tagName)) {
+      headings.push(node);
       continue;
     }
-    if (group) {
-      out.push(el('div', { className: ['keep'] }, [...group, node] as ElementContent[]));
-      group = null;
-    } else {
+    if (!headings.length || !isElement(node)) {
+      flushHeadings();
       out.push(node);
+      continue;
     }
+    const headingsMm = headingsHeightMm(
+      headings.map((h) => ({ level: Number(h.tagName[1]), text: toString(h) })),
+    );
+    if (isElement(node, 'figure')) {
+      fitFigure(node, figureMaxHeightAfterHeadingsMm(headingsMm));
+      out.push(el('div', { className: ['keep'] }, [...headings, node]));
+    } else if (headingsMm + estimateHeightMm(node) < CONTENT_HEIGHT_MM * 0.5) {
+      out.push(el('div', { className: ['keep'] }, [...headings, node]));
+    } else {
+      out.push(...headings, node);
+    }
+    headings = [];
   }
-  if (group) out.push(el('div', { className: ['keep'] }, group as ElementContent[]));
+  flushHeadings();
   return out;
+}
+
+/** Shrink a figure's frame (keeping its aspect ratio) to at most `maxHeightMm`. */
+function fitFigure(figureEl: Element, maxHeightMm: number): void {
+  const frame = figureEl.children.find(
+    (c): c is Element => isElement(c) && c.properties.dataPx !== undefined,
+  );
+  if (!frame) return;
+  const [w, h] = String(frame.properties.dataPx).split('x').map(Number);
+  if (!w || !h) return;
+  const size = figureSizeMm(w, h, maxHeightMm);
+  frame.properties.style = `width:${size.width}mm;height:${size.height}mm`;
+}
+
+/** Rough upper-bound height of a block, enough to tell "short" from "long". */
+function estimateHeightMm(node: Element): number {
+  const text = toString(node);
+  switch (node.tagName) {
+    case 'pre':
+      return text.split('\n').length * 4.6 + 8;
+    case 'table':
+      return countTags(node, 'tr') * 10;
+    case 'ul':
+    case 'ol':
+      return countTags(node, 'li') * 6 + text.length / 16;
+    default:
+      return (text.length / 90 + 1) * 6.5;
+  }
+}
+
+function countTags(node: Element, tag: string): number {
+  return node.children.reduce(
+    (n, c) => n + (isElement(c) ? (c.tagName === tag ? 1 : 0) + countTags(c, tag) : 0),
+    0,
+  );
 }
 
 function el(
