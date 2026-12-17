@@ -7,6 +7,10 @@ import { versionRoutes } from './routes/versions.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();
+  console.log(
+    `Export profile: ${config.lowMemory ? 'low-memory' : 'standard'} (concurrency ${config.export.concurrency}, ` +
+      `${config.export.maxDpi} dpi, ${config.maxImagePixels / 1_000_000} MP upload cap)`,
+  );
   const ctx = createContext(config);
   if (config.seedSamples && !ctx.meta.get('samples_seeded')) {
     const imported = await ctx.imports.importSamples(config.samplesDir);

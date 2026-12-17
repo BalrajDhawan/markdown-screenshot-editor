@@ -294,6 +294,11 @@ td {
   overflow-wrap: break-word;
   hyphens: manual;
 }
+.break-anywhere,
+td code,
+th code {
+  overflow-wrap: anywhere;
+}
 th {
   background: var(--paper-2);
   font-weight: 600;

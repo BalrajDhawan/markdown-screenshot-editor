@@ -53,3 +53,14 @@
 .sidebar-collapsed .topbar {
   padding-left: 52px;
 }
+/* Narrow screens: the sidebar floats over the document instead of squeezing it. */
+@media (max-width: 700px) {
+  .app > .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 25;
+    box-shadow: var(--shadow-panel);
+  }
+}

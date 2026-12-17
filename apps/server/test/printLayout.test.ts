@@ -99,6 +99,30 @@ describe('print layout edge cases', () => {
     expect(text).toContain(token);
   }, 60_000);
 
+  it('keeps a tall screenshot on one page under long CJK headings', async () => {
+    const h1 = '# ' + '日本語の見出しはラテン文字の約二倍の幅があります'.repeat(3);
+    const h2 = '## ' + '中文标题同样很宽需要更多的行'.repeat(6);
+    const report = await exportMarkdown(
+      `Intro.\n\n${h1}\n\n${h2}\n\n![tall](/api/images/${tallImage})\n`,
+    );
+    expect(report.splitImages).toEqual([]);
+    expect(report.orphanedHeadings).toEqual([]);
+  }, 60_000);
+
+  it('wraps a long token inside a table cell instead of losing columns', async () => {
+    const token = `tok_${'x9Y8'.repeat(30)}`;
+    const report = await exportMarkdown(
+      `# Table\n\n| col1 | col2 |\n| - | - |\n| ${token} | second column |\n`,
+    );
+    const text = report.pages
+      .map((p) => p.text)
+      .join('')
+      .replace(/\s+/g, '');
+    expect(text).toContain('second');
+    expect(text).toContain('col2');
+    expect(text).toContain(token);
+  }, 60_000);
+
   it('never orphans headings that sit between many screenshots', async () => {
     const sections = Array.from(
       { length: 6 },

@@ -61,10 +61,35 @@ const HEADING_METRICS: Record<number, { pt: number; lineHeight: number; charsPer
 export function headingsHeightMm(headings: { level: number; text: string }[]): number {
   return headings.reduce((sum, { level, text }) => {
     const m = HEADING_METRICS[level] ?? HEADING_METRICS[6]!;
-    const lines = Math.max(1, Math.ceil(text.length / m.charsPerLine));
+    const lines = Math.max(1, Math.ceil(textWidthUnits(text) / m.charsPerLine));
     return sum + (lines * m.lineHeight + 1.0) * m.pt * PT_TO_MM;
   }, 0);
 }
+
+/**
+ * Text width in "Latin character" units: CJK, fullwidth forms and emoji take
+ * about two, so a CJK heading wraps after half as many characters.
+ */
+export function textWidthUnits(text: string): number {
+  let units = 0;
+  for (const char of text) {
+    const code = char.codePointAt(0)!;
+    const wide =
+      (code >= 0x1100 && code <= 0x115f) ||
+      (code >= 0x2e80 && code <= 0xa4cf) ||
+      (code >= 0xac00 && code <= 0xd7a3) ||
+      (code >= 0xf900 && code <= 0xfaff) ||
+      (code >= 0xfe30 && code <= 0xfe4f) ||
+      (code >= 0xff00 && code <= 0xff60) ||
+      (code >= 0xffe0 && code <= 0xffe6) ||
+      code >= 0x1f300;
+    units += wide ? 2 : 1;
+  }
+  return units;
+}
+
+/** Below this a figure would be too small to read; it is then not grouped with its headings. */
+export const MIN_GROUPED_FIGURE_HEIGHT_MM = 70;
 
 /** Space a figure may use when it shares a page with the headings above it. */
 export function figureMaxHeightAfterHeadingsMm(headingsMm: number): number {

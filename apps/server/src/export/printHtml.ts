@@ -9,6 +9,7 @@ import { imageIdFromSrc, parseMarkdownToMdast } from '@mse/shared/markdown';
 import { escapeXml, renderEditedImage, toSvgString, visibleRect } from '@mse/shared/render';
 import {
   CONTENT_HEIGHT_MM,
+  MIN_GROUPED_FIGURE_HEIGHT_MM,
   figureMaxHeightAfterHeadingsMm,
   figureSizeMm,
   headingsHeightMm,
@@ -41,6 +42,7 @@ export function buildPrintHtml(
   const hast = unified().use(remarkRehype).runSync(mdast) as Root;
 
   sanitizeLinks(hast);
+  breakLongTokensInTables(hast);
   highlightCode(hast);
   replaceTaskCheckboxes(hast);
   const imageIds = replaceImages(hast, snapshot, options);
@@ -79,9 +81,13 @@ export function cssString(value: string): string {
     .replace(/>/g, '\\3E ');
 }
 
-const SAFE_LINK = /^(https?:|mailto:|#|\/(?!\/))/i;
+const SAFE_LINK = /^(https?:|mailto:|#)/i;
 
-/** Only web, mail and in-document links stay clickable in the PDF; anything else becomes plain text. */
+/**
+ * Only web, mail and in-document links stay clickable in the PDF. Anything else
+ * becomes plain text: unsafe schemes, and relative links, which would point at
+ * the internal print origin.
+ */
 function sanitizeLinks(root: Root): void {
   walk(root, (el) => {
     if (el.tagName !== 'a') return;
@@ -128,6 +134,39 @@ function showRawHtmlAsText(root: MdastRoot): void {
     });
   };
   visit(root as unknown as { type: string; children?: unknown[] }, false);
+}
+
+const LONG_TOKEN = /\S{24,}/g;
+
+/**
+ * Table columns size to their longest word, so one long unbreakable token
+ * (an ID, a URL) would push the table off the page. Only such tokens may break
+ * anywhere; ordinary words in narrow columns stay whole.
+ */
+function breakLongTokensInTables(root: Root): void {
+  walk(root, (cell) => {
+    if (cell.tagName !== 'td' && cell.tagName !== 'th') return;
+    const visit = (parent: Element) => {
+      parent.children = parent.children.flatMap((child): ElementContent[] => {
+        if (isElement(child)) {
+          if (child.tagName !== 'code') visit(child);
+          return [child];
+        }
+        if (child.type !== 'text' || !LONG_TOKEN.test(child.value)) return [child];
+        LONG_TOKEN.lastIndex = 0;
+        const parts: ElementContent[] = [];
+        let last = 0;
+        for (const match of child.value.matchAll(LONG_TOKEN)) {
+          if (match.index > last) parts.push(text(child.value.slice(last, match.index)));
+          parts.push(el('span', { className: ['break-anywhere'] }, [text(match[0])]));
+          last = match.index + match[0].length;
+        }
+        if (last < child.value.length) parts.push(text(child.value.slice(last)));
+        return parts;
+      });
+    };
+    visit(cell);
+  });
 }
 
 /** Same grammar set and class names as the editor's lowlight highlighting. */
@@ -300,9 +339,13 @@ function keepHeadingsWithNextBlock(nodes: RootContent[]): RootContent[] {
     const headingsMm = headingsHeightMm(
       headings.map((h) => ({ level: Number(h.tagName[1]), text: toString(h) })),
     );
-    if (isElement(node, 'figure')) {
-      fitFigure(node, figureMaxHeightAfterHeadingsMm(headingsMm));
+    const figureRoom = figureMaxHeightAfterHeadingsMm(headingsMm);
+    if (isElement(node, 'figure') && figureRoom >= MIN_GROUPED_FIGURE_HEIGHT_MM) {
+      fitFigure(node, figureRoom);
       out.push(el('div', { className: ['keep'] }, [...headings, node]));
+    } else if (isElement(node, 'figure')) {
+      // An extreme stack of headings: keep the figure readable rather than tiny.
+      out.push(...headings, node);
     } else if (headingsMm + estimateHeightMm(node) < CONTENT_HEIGHT_MM * 0.5) {
       out.push(el('div', { className: ['keep'] }, [...headings, node]));
     } else {

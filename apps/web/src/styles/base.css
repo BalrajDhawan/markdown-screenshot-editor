@@ -195,3 +195,10 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Keyboard hints mean nothing on touch-only devices. */
+@media (hover: none) and (pointer: coarse) {
+  .kbd {
+    display: none;
+  }
+}

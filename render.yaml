@@ -7,6 +7,7 @@ services:
     runtime: docker
     plan: free
     region: singapore
+    # The branch the live demo deploys from; change it to main once the PR is merged.
     branch: claude/bold-heisenberg-au1eo4
     dockerfilePath: ./Dockerfile
     dockerContext: .

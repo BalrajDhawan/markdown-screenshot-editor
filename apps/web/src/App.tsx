@@ -58,6 +58,11 @@ export function App() {
 
   const activeId = route.name === 'document' ? route.id : null;
 
+  // On narrow screens the sidebar overlays the page; close it once a document is chosen.
+  useEffect(() => {
+    if (activeId && window.matchMedia('(max-width: 700px)').matches) setSidebarCollapsed(true);
+  }, [activeId]);
+
   return (
     <div className={`app${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
       {!sidebarCollapsed && (

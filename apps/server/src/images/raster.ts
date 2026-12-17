@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import type { BlurAnnotation, ImageEdit } from '@mse/shared';
 import {
   expandRect,
@@ -47,22 +47,25 @@ export async function prepareRaster(input: RasterInput): Promise<Raster> {
     return { buffer: source, mime: input.mime, width: image.width, height: image.height, rect };
   }
 
-  const raw = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const pixels = raw.data;
-  const size = { width: raw.info.width, height: raw.info.height };
-  for (const blur of blurs) {
-    if (blur.mode === 'pixelate') pixelate(pixels, size, blur);
-    else await gaussian(pixels, size, blur);
+  const hasAlpha = (await sharp(source).metadata()).hasAlpha === true;
+  const region = { left: rect.x, top: rect.y, width: rect.width, height: rect.height };
+  let pipeline: Sharp;
+  if (blurs.length) {
+    // Redaction needs pixel access: decode once, blur/pixelate in place, then crop.
+    const raw = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const pixels = raw.data;
+    const size = { width: raw.info.width, height: raw.info.height };
+    for (const blur of blurs) {
+      if (blur.mode === 'pixelate') pixelate(pixels, size, blur);
+      else await gaussian(pixels, size, blur);
+    }
+    pipeline = sharp(pixels, { raw: { ...size, channels: 4 } }).extract(region);
+  } else {
+    // Crop and resize only: let libvips stream the image instead of decoding it whole.
+    pipeline = sharp(source).extract(region);
   }
-
-  let pipeline = sharp(pixels, {
-    raw: { width: size.width, height: size.height, channels: 4 },
-  }).extract({
-    left: rect.x,
-    top: rect.y,
-    width: rect.width,
-    height: rect.height,
-  });
+  // Screenshots without transparency stay RGB: a needless alpha channel bloats the PDF.
+  if (!hasAlpha) pipeline = pipeline.removeAlpha();
   let width = rect.width;
   let height = rect.height;
   if (needsResize) {

@@ -288,8 +288,11 @@ runs.
 or a small VM (more setup, not free); splitting the export worker onto a separate service.
 
 **Constraints and how the app adapts.** The free plan gives 0.1 CPU, 512 MB of RAM and an
-ephemeral disk, and the instance sleeps after about 15 minutes idle. Everything is tuned by
-environment variables, so the code path is identical to a normal machine:
+ephemeral disk, and the instance sleeps after about 15 minutes idle. The server detects its
+memory limit at startup (cgroup v2 or v1, otherwise physical memory). Below 1.5 GB it uses the
+following defaults, so a hand-made service with no extra configuration is safe too. Each value
+can still be set through its environment variable, and the code path is the same as on a
+normal machine:
 
 - `EXPORT_CONCURRENCY=1`: one Chromium page at a time; the durable queue holds the rest, so
   10+ simultaneous requests all complete, just slower.

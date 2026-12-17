@@ -61,10 +61,14 @@ It runs on Render's free plan (0.1 CPU, 512 MB RAM), so expect the following:
 Deployment is defined in [`render.yaml`](render.yaml): one Docker web service built from the
 root `Dockerfile`, with a health check on `/healthz` and auto-deploy on push. To redeploy,
 push to the deployed branch, or use "Manual Deploy" in the Render dashboard. Render injects
-`PORT` (10000) and the server listens on `0.0.0.0:$PORT`. Small-host tuning is done entirely
-through environment variables in `render.yaml` (see `docs/DECISIONS.md`, entry 21):
+`PORT` (10000) and the server listens on `0.0.0.0:$PORT`.
 
-| Variable | Default | Render free | Purpose |
+Small hosts are handled automatically. At startup the server reads its memory limit (cgroup v2
+or v1, otherwise physical memory). Below 1.5 GB it switches export defaults to a low-memory
+profile and logs `Export profile: low-memory …`. Any environment variable still overrides
+(`LOW_MEMORY=0` or `1` forces the profile). See `docs/DECISIONS.md`, entry 21.
+
+| Variable | Default | Low-memory default (e.g. Render free) | Purpose |
 | --- | --- | --- | --- |
 | `EXPORT_CONCURRENCY` | 3 | 1 | Chromium pages rendering at once |
 | `EXPORT_MAX_QUEUED` | 200 | 100 | Queue cap (429 beyond it) |
@@ -123,7 +127,7 @@ through environment variables in `render.yaml` (see `docs/DECISIONS.md`, entry 2
 
 | Requirement | How | Verified by |
 | --- | --- | --- |
-| No screenshot split across pages | Each image is a `<figure>` with `break-inside: avoid`, sized server-side to fit the page with room for its heading. The 1920×3740 capture is scaled onto one page. | PDF checker: each image object appears on exactly one page |
+| No screenshot split across pages | Each image is a `<figure>` with `break-inside: avoid`, sized server-side to fit the page with room for its heading. The 1920×3740 capture is scaled onto one page. | PDF checker: no image is drawn past a page edge (found by following the graphics transform); layout tests cover heading stacks, CJK headings and many screenshots in a row |
 | No orphaned headings | Headings (and runs of headings) are kept with the following block in an unbreakable group, with figures resized so the group fits a page; long code, tables and lists start under their heading via `break-after: avoid` | PDF checker: no page ends with a heading (tagged structure tree) |
 | Sharp large screenshots | Native pixels kept up to `EXPORT_MAX_DPI` (600 by default) at printed size: with the default, the 4K capture is embedded at 3840×2160 (~575 ppi). PNG stays lossless, JPEG is passed through. The free-tier demo uses 300 dpi to save memory. | `pdfimages -list`, zoom inspection |
 | Selectable text | Chromium text with bundled static TrueType fonts, embedded as real subsetted fonts (no Type 3) for every regular, bold and italic weight used; ligatures and alternates disabled so copied text matches; annotation text is SVG text. Characters outside the bundled fonts (CJK, emoji) fall back to system fonts. | Checker extracts text; e2e asserts headings |
@@ -135,8 +139,8 @@ through environment variables in `render.yaml` (see `docs/DECISIONS.md`, entry 2
 ## Tests
 
 ```bash
-npm run typecheck && npm run lint && npm test   # 81 unit and integration tests
-npm run build && npm run test:e2e               # 8 Playwright end-to-end tests
+npm run typecheck && npm run lint && npm test   # 85 unit and integration tests
+npm run build && npm run test:e2e               # 9 Playwright end-to-end tests
 npm run test:load                               # 20 concurrent exports
 npm run check:pdf -- path/to/file.pdf           # pages, images per page, split images, orphaned headings
 ```
