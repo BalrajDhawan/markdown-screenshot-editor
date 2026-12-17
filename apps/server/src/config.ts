@@ -22,6 +22,8 @@ export interface AppConfig {
   exportWorkerEntry: string;
   seedSamples: boolean;
   maxUploadBytes: number;
+  /** Uploads above this many pixels are refused (bounds export memory). */
+  maxImagePixels: number;
   export: {
     concurrency: number;
     jobTimeoutMs: number;
@@ -56,6 +58,7 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
       : resolve(repoRoot, 'apps/server/src/export/worker/main.ts'),
     seedSamples: process.env.SEED_SAMPLES !== '0',
     maxUploadBytes: intFromEnv('MAX_UPLOAD_MB', 25) * 1024 * 1024,
+    maxImagePixels: intFromEnv('MAX_IMAGE_MEGAPIXELS', 50) * 1_000_000,
     export: {
       concurrency: intFromEnv('EXPORT_CONCURRENCY', 3),
       jobTimeoutMs: intFromEnv('EXPORT_TIMEOUT_MS', 90_000),

@@ -74,8 +74,16 @@ function block(node: RootContent, ctx: Ctx): PMNode[] {
       return node.value.trim() ? [textParagraph(node.value)] : [];
     case 'definition':
       return [];
-    case 'footnoteDefinition':
-      return blocks(node.children, ctx);
+    case 'footnoteDefinition': {
+      // Shown as its markdown (`[^label]: text`); serialize.ts turns it back into a definition.
+      const content = blocks(node.children, ctx);
+      const marker: PMNode = { type: NODE.text, text: `[^${node.label ?? node.identifier}]: ` };
+      const first = content[0];
+      if (first?.type === NODE.paragraph) {
+        return [{ ...first, content: [marker, ...(first.content ?? [])] }, ...content.slice(1)];
+      }
+      return [{ type: NODE.paragraph, content: [marker] }, ...content];
+    }
     default:
       return [];
   }
@@ -234,7 +242,7 @@ function inline(nodes: readonly PhrasingContent[], ctx: Ctx, marks: PMMark[]): P
         pushText(out, node.value, marks);
         break;
       case 'footnoteReference':
-        pushText(out, `[^${node.identifier}]`, marks);
+        pushText(out, `[^${node.label ?? node.identifier}]`, marks);
         break;
       default:
         break;

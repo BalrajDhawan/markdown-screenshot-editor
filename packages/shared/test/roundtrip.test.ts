@@ -46,6 +46,8 @@ describe('markdown round-trip: constructs', () => {
     'hard break': 'line one\\\nline two\n',
     image: '![alt text](/api/images/img_abcdef12 "title")\n',
     'image between text': 'before ![a](/x.png) after\n',
+    footnotes:
+      'Text with a note[^1] and another[^note].\n\n[^1]: The first note.\n\n[^note]: Second, with **bold**.\n',
   };
   it.each(Object.entries(cases))('%s', (_name, input) => {
     const once = docToMarkdown(markdownToDoc(input));

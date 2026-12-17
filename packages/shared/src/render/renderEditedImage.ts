@@ -1,6 +1,7 @@
 import type { Annotation, BlurAnnotation, ImageEdit, TextAnnotation } from '../schemas.js';
 import {
   arrowGeometry,
+  pixelRect,
   expandRect,
   TEXT_FIRST_BASELINE,
   TEXT_LINE_HEIGHT,
@@ -41,6 +42,12 @@ export interface RenderInput {
    * (as an <img> in print HTML, or a composite in the flattener) under the vectors.
    */
   omitImage?: boolean;
+  /**
+   * Live mode: precomputed mosaics (image URLs) for pixelate annotations, by
+   * annotation id, made with `pixelateRegion` so they match exported pixels.
+   * Without one, a pixelate region falls back to an approximate SVG filter.
+   */
+  mosaics?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -56,7 +63,12 @@ export function renderEditedImage(input: RenderInput): SvgElement {
   if (mode === 'live') {
     layers.push(imageElement(href, { x: 0, y: 0, ...image }));
     for (const blur of edit.annotations.filter(isBlur)) {
-      layers.push(liveBlur(blur, href, image, `${idPrefix}-${blur.id}`, defs));
+      const mosaic = blur.mode === 'pixelate' ? input.mosaics?.[blur.id] : undefined;
+      layers.push(
+        mosaic
+          ? mosaicImage(mosaic, pixelRect(blur, image))
+          : liveBlur(blur, href, image, `${idPrefix}-${blur.id}`, defs),
+      );
     }
   } else if (!input.omitImage) {
     layers.push(imageElement(href, view));
@@ -109,6 +121,12 @@ function imageElement(href: string, rect: Rect): SvgElement {
  * Live blur: a copy of the image, filtered inside a region expanded by 3 sigma
  * (so edges sample real neighbours), then clipped to the blur rectangle.
  */
+function mosaicImage(href: string, rect: Rect): SvgElement {
+  const element = imageElement(href, rect);
+  element.attrs.style = 'image-rendering:pixelated';
+  return element;
+}
+
 function liveBlur(
   blur: BlurAnnotation,
   href: string,

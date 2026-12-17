@@ -23,6 +23,9 @@ export function SelectionLayer({ edit, tool, scale, selectedId, hoverId, onHover
   const px = (n: number) => n / scale;
   const selectable = tool === 'select' || tool === 'text';
   const selected = edit.annotations.find((a) => a.id === selectedId);
+  // The hovered annotation may have just been deleted (or undone away): only outline it if it exists.
+  const hovered =
+    hoverId && hoverId !== selectedId ? edit.annotations.find((a) => a.id === hoverId) : undefined;
 
   return (
     <>
@@ -32,9 +35,7 @@ export function SelectionLayer({ edit, tool, scale, selectedId, hoverId, onHover
             <HitTarget key={a.id} a={a} bounds={bounds(a)} hitWidth={px(14)} onHover={onHover} />
           ),
         )}
-      {hoverId && hoverId !== selectedId && (
-        <Outline rect={bounds(edit.annotations.find((a) => a.id === hoverId)!)} px={px} dashed />
-      )}
+      {hovered && <Outline rect={bounds(hovered)} px={px} dashed />}
       {selected && tool === 'select' && <Selection a={selected} rect={bounds(selected)} px={px} />}
     </>
   );

@@ -92,6 +92,13 @@ export class ExportJobRepository {
     this.db.prepare(`UPDATE export_jobs SET status = 'queued', progress = 0 WHERE id = ?`).run(id);
   }
 
+  /** Finished jobs older than `cutoffIso` (their snapshots are no longer needed). */
+  pruneFinishedBefore(cutoffIso: string): number {
+    return this.db
+      .prepare(`DELETE FROM export_jobs WHERE status IN ('done', 'failed') AND created_at < ?`)
+      .run(cutoffIso).changes;
+  }
+
   /** After a restart nothing is running any more: put interrupted jobs back in the queue. */
   requeueInterrupted(): number {
     return this.db

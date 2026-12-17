@@ -4,6 +4,7 @@ import { imageIdFromSrc } from '@mse/shared/markdown';
 import { renderEditedImage, visibleRect } from '@mse/shared/render';
 import { Icon } from '../../components/Icon';
 import { useImageEntry } from '../../lib/imageStore';
+import { useMosaics } from '../../lib/mosaics';
 import { SvgView } from '../../lib/SvgView';
 import { useEditorHost } from '../editorContext';
 
@@ -29,6 +30,8 @@ function ManagedImage({ imageId, alt }: { imageId: string; alt: string }) {
   const host = useEditorHost();
   const entry = useImageEntry(imageId);
   const instanceId = useId().replace(/:/g, '');
+  const record = entry?.status === 'ready' ? entry.record : null;
+  const mosaics = useMosaics(record, record?.edit ?? null);
 
   const tree = useMemo(() => {
     if (entry?.status !== 'ready') return null;
@@ -40,8 +43,9 @@ function ManagedImage({ imageId, alt }: { imageId: string; alt: string }) {
       href: record.assetUrl,
       idPrefix: `${imageId}-${instanceId}`,
       title: alt,
+      mosaics,
     });
-  }, [entry, imageId, instanceId, alt]);
+  }, [entry, imageId, instanceId, alt, mosaics]);
 
   if (!entry || entry.status === 'loading') {
     return <div className="doc-image-skeleton skeleton" aria-label="Loading image" />;

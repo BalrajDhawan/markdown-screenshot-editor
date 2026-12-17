@@ -33,26 +33,31 @@ The three samples are imported on first start.
 
 ## What does not work yet, or was not verified
 
-- **Docker was not run.** The container I built this in has no Docker daemon. As a proxy I
-  reproduced the image's build and runtime layout by hand: a clean checkout, `npm ci`, build,
-  `npm prune --omit=dev`, then only the files the runtime stage copies. That server started and
-  exported all three samples, and doing it caught two Dockerfile bugs (a missing stylesheet and a
-  workspace-level dependency). The base image itself is untested. `npm start` is verified, and so
-  is everything in CI (typecheck, lint, unit, real-render integration, e2e and load tests on
-  GitHub Actions).
+- **`docker compose up` was not run locally.** The container I built this in has no Docker daemon.
+  The same `Dockerfile` builds and runs the live demo on Render. Before that, I checked it by
+  reproducing the image's build and runtime layout by hand, which caught two Dockerfile bugs.
+  Render's first build then failed on a missing compiler for Node 24, which is now fixed.
 - Ordered-list numbers in PDFs are tagged by Chromium as labels with ActualText, so some
   viewers based on pdf.js leave them out when copying. Body text, headings and code copy
   exactly.
-- Raw HTML in markdown is shown as text, not rendered. Images inside links, headings or table
-  cells become links. Imported inline images become block images.
+- Raw HTML in markdown is shown as text (in the editor and the PDF), not rendered. Footnotes
+  are shown as their markdown syntax in the editor and as footnotes in the PDF. Images inside
+  links, headings or table cells become links. Imported inline images become block images.
+- Characters outside the bundled fonts (CJK, emoji) fall back to the host's system fonts, so
+  their appearance depends on the machine that exports.
+- A timed-out export cannot interrupt image processing already running. Uploads are capped
+  (`MAX_IMAGE_MEGAPIXELS`, 50 by default) so that work stays bounded.
+- Typing slows down on very large documents: about 180 ms per keystroke at about 100 pages,
+  because the whole document is serialized on a 200 ms throttle.
 - Images pasted as HTML from other websites stay external (shown, not editable). Only file
   uploads, pastes of image data and drops become editable screenshots.
 - Uploaded images and cached PDFs are never garbage-collected.
 - One page size (A4). No table of contents or cover page.
-- Not tested on touch devices or small screens beyond a collapsible sidebar.
-- Orphaned headings before very long code blocks rely on Chromium honoring
-  `break-after: avoid` inside a block larger than a page. The samples pass; I have not tried
-  pathological documents.
+- Not tested on touch devices. Small screens get a collapsible sidebar, icon-only top bar
+  buttons and an overlay history panel, but the screenshot editor is built for a mouse.
+- Heading-height estimates for page fitting are deliberately conservative. A figure under
+  several long headings can be printed a little smaller than strictly necessary.
+- No UI for image alt text or captions; pasted screenshots get an empty alt.
 
 ## What I would do next
 

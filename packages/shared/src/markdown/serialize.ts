@@ -40,7 +40,10 @@ function block(node: PMNode): Block | null {
     case NODE.paragraph: {
       const children = inline(trimEdges(node.content ?? []));
       // Empty paragraphs are layout in the editor, not content in markdown.
-      return children.length ? { type: 'paragraph', children } : null;
+      if (!children.length) return null;
+      return (
+        footnoteDefinition(children) ?? { type: 'paragraph', children: withFootnoteRefs(children) }
+      );
     }
     case NODE.heading: {
       const level = clampDepth(Number(node.attrs?.level ?? 1));
@@ -71,6 +74,57 @@ function block(node: PMNode): Block | null {
       // Unknown or transient nodes (e.g. upload placeholders) are not persisted.
       return null;
   }
+}
+
+const FOOTNOTE_DEFINITION = /^\[\^([^\]\s]+)\]:[ \t]*/;
+const FOOTNOTE_REFERENCE = /\[\^([^\]\s]+)\]/g;
+
+/** A paragraph that starts with `[^label]: ` is a footnote definition (see parse.ts). */
+function footnoteDefinition(children: PhrasingContent[]): Block | null {
+  const first = children[0];
+  const match = first?.type === 'text' ? FOOTNOTE_DEFINITION.exec(first.value) : null;
+  if (!first || first.type !== 'text' || !match) return null;
+  const rest = [
+    { ...first, value: first.value.slice(match[0].length) },
+    ...children.slice(1),
+  ].filter((c) => c.type !== 'text' || c.value);
+  return {
+    type: 'footnoteDefinition',
+    identifier: match[1]!.toLowerCase(),
+    label: match[1]!,
+    children: [{ type: 'paragraph', children: withFootnoteRefs(rest) }],
+  } as unknown as Block;
+}
+
+/** `[^label]` in text becomes a footnote reference, so it is written unescaped. */
+function withFootnoteRefs(children: PhrasingContent[]): PhrasingContent[] {
+  return children.flatMap((child): PhrasingContent[] => {
+    if (child.type !== 'text') {
+      if ('children' in child && Array.isArray(child.children)) {
+        return [
+          {
+            ...child,
+            children: withFootnoteRefs(child.children as PhrasingContent[]),
+          } as PhrasingContent,
+        ];
+      }
+      return [child];
+    }
+    const parts: PhrasingContent[] = [];
+    let last = 0;
+    for (const match of child.value.matchAll(FOOTNOTE_REFERENCE)) {
+      if (match.index > last)
+        parts.push({ type: 'text', value: child.value.slice(last, match.index) });
+      parts.push({
+        type: 'footnoteReference',
+        identifier: match[1]!.toLowerCase(),
+        label: match[1]!,
+      });
+      last = match.index + match[0].length;
+    }
+    if (last < child.value.length) parts.push({ type: 'text', value: child.value.slice(last) });
+    return parts.length ? parts : [child];
+  });
 }
 
 function clampDepth(level: number): 1 | 2 | 3 | 4 | 5 | 6 {

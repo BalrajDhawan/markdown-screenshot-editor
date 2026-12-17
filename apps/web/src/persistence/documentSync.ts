@@ -21,6 +21,8 @@ export interface SyncOptions {
   onSaved: (doc: DocumentDetail) => void;
   /** Another tab saved and we had no local changes: replace the editor content. */
   onRemoteChange: (doc: DocumentDetail) => void;
+  /** The browser refused to store the local buffer (quota); called once per document. */
+  onLocalBufferUnavailable?: () => void;
   debounceMs?: number;
 }
 
@@ -48,6 +50,7 @@ export class DocumentSync {
   private pendingAfterInflight = false;
   private retryMs = 1000;
   private destroyed = false;
+  private bufferWarned = false;
   private readonly debounceMs: number;
 
   constructor(private readonly options: SyncOptions) {
@@ -82,11 +85,7 @@ export class DocumentSync {
     if (this.destroyed) return;
     const markdown = this.options.getMarkdown();
     if (markdown === this.savedMarkdown) return;
-    writeWal(this.options.documentId, {
-      markdown,
-      baseRevision: this.revision,
-      savedAt: Date.now(),
-    });
+    this.bufferLocally(markdown);
     const status = this.status.get();
     if (status.kind === 'conflict') return;
     if (status.kind !== 'offline' && status.kind !== 'saving') this.status.set({ kind: 'dirty' });
@@ -157,14 +156,23 @@ export class DocumentSync {
     this.saveTimer = null;
   }
 
-  private writeWalNow(): void {
-    const markdown = this.options.getMarkdown();
-    if (markdown === this.savedMarkdown) return;
-    writeWal(this.options.documentId, {
+  /** Write the local buffer; tell the user once if the browser refuses (storage quota). */
+  private bufferLocally(markdown: string): void {
+    const stored = writeWal(this.options.documentId, {
       markdown,
       baseRevision: this.revision,
       savedAt: Date.now(),
     });
+    if (!stored && !this.bufferWarned) {
+      this.bufferWarned = true;
+      this.options.onLocalBufferUnavailable?.();
+    }
+  }
+
+  private writeWalNow(): void {
+    const markdown = this.options.getMarkdown();
+    if (markdown === this.savedMarkdown) return;
+    this.bufferLocally(markdown);
   }
 
   private save(): Promise<void> {

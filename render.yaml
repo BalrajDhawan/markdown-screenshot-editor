@@ -29,6 +29,9 @@ services:
         value: '300'
       - key: EXPORT_IMAGE_THREADS
         value: '1'
+      # Refuse uploads above 20 megapixels (4K is 8.3, 5K is 14.7) so one image cannot exhaust 512 MB.
+      - key: MAX_IMAGE_MEGAPIXELS
+        value: '20'
       # Close Chromium after 2 idle minutes so the API has the memory to itself.
       - key: EXPORT_BROWSER_IDLE_MS
         value: '120000'

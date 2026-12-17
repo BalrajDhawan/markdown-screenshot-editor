@@ -55,6 +55,11 @@ export function DocumentWorkspace({ doc, initialMarkdown, recovery }: Props) {
           setMeta(saved);
           upsertDocument(saved);
         },
+        onLocalBufferUnavailable: () =>
+          toast(
+            'Browser storage is full: changes still save to the server, but are not buffered on this device.',
+            { tone: 'error', durationMs: 10_000 },
+          ),
         onRemoteChange: (remote) => {
           editorRef.current?.commands.setContent(markdownToDoc(remote.markdown), {
             emitUpdate: false,

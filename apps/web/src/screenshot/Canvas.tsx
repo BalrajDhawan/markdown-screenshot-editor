@@ -8,6 +8,7 @@ import {
 } from 'react';
 import type { Annotation, ImageEdit, ImageRecord } from '@mse/shared';
 import { renderEditedImage, visibleRect, type Rect } from '@mse/shared/render';
+import { useMosaics } from '../lib/mosaics';
 import { SvgView } from '../lib/SvgView';
 import { CropLayer } from './CropLayer';
 import { boundsOf, toImagePoint } from './geometry';
@@ -87,6 +88,7 @@ export function Canvas(props: Props) {
   const cropping = tool === 'crop';
   const view = cropping ? { x: 0, y: 0, ...image } : visibleRect(edit, image);
 
+  const mosaics = useMosaics(record, edit);
   // The base layer is the exact shared rendering; the text being typed is hidden under the input.
   const tree = useMemo(
     () =>
@@ -99,8 +101,9 @@ export function Canvas(props: Props) {
         href: record.assetUrl,
         idPrefix: `shot-${record.id}`,
         ignoreCrop: cropping,
+        mosaics,
       }),
-    [image, edit, editingTextId, record.assetUrl, record.id, cropping],
+    [image, edit, editingTextId, record.assetUrl, record.id, cropping, mosaics],
   );
 
   // Measure rendered text so selection boxes hug the real glyphs.

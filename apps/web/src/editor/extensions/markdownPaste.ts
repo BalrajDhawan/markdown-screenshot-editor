@@ -1,6 +1,6 @@
 import { Extension } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
-import { markdownToDoc } from '@mse/shared/markdown';
+import { imageIdFromSrc, markdownToDoc, type PMNode } from '@mse/shared/markdown';
 
 /** Heuristic: does plain text look like markdown worth converting on paste? */
 export function looksLikeMarkdown(text: string): boolean {
@@ -25,6 +25,7 @@ export const MarkdownPaste = Extension.create({
             const text = data.getData('text/plain');
             if (!text || !looksLikeMarkdown(text)) return false;
             const doc = markdownToDoc(text);
+            markImagesAsCopies(doc);
             editor
               .chain()
               .focus()
@@ -37,3 +38,14 @@ export const MarkdownPaste = Extension.create({
     ];
   },
 });
+
+/**
+ * Screenshots in pasted markdown are copies: give each its own image record
+ * (handled by the ImageCopies extension), so editing it never changes the original.
+ */
+function markImagesAsCopies(node: PMNode): void {
+  if (node.type === 'image' && imageIdFromSrc(String(node.attrs?.src ?? ''))) {
+    node.attrs = { ...node.attrs, pendingCopy: crypto.randomUUID() };
+  }
+  node.content?.forEach(markImagesAsCopies);
+}

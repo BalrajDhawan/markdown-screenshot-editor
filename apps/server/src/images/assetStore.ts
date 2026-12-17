@@ -13,7 +13,6 @@ const FORMATS: Record<string, { mime: string; ext: string }> = {
   gif: { mime: 'image/gif', ext: 'gif' },
 };
 
-const MAX_PIXELS = 120_000_000;
 const MAX_EDGE = 20_000;
 
 export function extensionForMime(mime: string): string {
@@ -28,6 +27,8 @@ export class AssetStore {
   constructor(
     private readonly dir: string,
     private readonly repo: AssetRepository,
+    /** Larger images are refused: exports decode them fully, which bounds memory per export. */
+    private readonly maxPixels = 50_000_000,
   ) {}
 
   pathFor(asset: Pick<AssetRow, 'sha256' | 'mime'>): string {
@@ -44,7 +45,7 @@ export class AssetStore {
 
   async put(input: Buffer): Promise<AssetRow> {
     const bytes = await normalizeOrientation(input);
-    const meta = await sharp(bytes, { limitInputPixels: MAX_PIXELS })
+    const meta = await sharp(bytes, { limitInputPixels: false })
       .metadata()
       .catch(() => null);
     const format = meta?.format ? FORMATS[meta.format] : undefined;
@@ -54,6 +55,10 @@ export class AssetStore {
         'unsupported_image',
         'Unsupported image. Use PNG, JPEG, WebP or GIF.',
       );
+    }
+    if (meta.width * (meta.pageHeight ?? meta.height) > this.maxPixels) {
+      const megapixels = Math.round(this.maxPixels / 1_000_000);
+      throw new AppError(413, 'image_too_large', `Images can be at most ${megapixels} megapixels.`);
     }
     if (meta.width > MAX_EDGE || meta.height > MAX_EDGE) {
       throw new AppError(

@@ -69,6 +69,7 @@ through environment variables in `render.yaml` (see `docs/DECISIONS.md`, entry 2
 | `EXPORT_MAX_DPI` | 600 | 300 | Screenshot resolution cap at printed size |
 | `EXPORT_IMAGE_THREADS` | library default | 1 | libvips threads for image preparation |
 | `EXPORT_BROWSER_IDLE_MS` | 300000 | 120000 | Close Chromium after this long idle |
+| `MAX_IMAGE_MEGAPIXELS` | 50 | 20 | Larger uploads are refused (bounds export memory) |
 | `NODE_OPTIONS` | – | `--max-old-space-size=256` | Bounds each Node process heap |
 
 ## Feature tour
@@ -120,9 +121,9 @@ through environment variables in `render.yaml` (see `docs/DECISIONS.md`, entry 2
 | Requirement | How | Verified by |
 | --- | --- | --- |
 | No screenshot split across pages | Each image is a `<figure>` with `break-inside: avoid`, sized server-side to fit the page with room for its heading. The 1920×3740 capture is scaled onto one page. | PDF checker: each image object appears on exactly one page |
-| No orphaned headings | Headings (and runs of headings) are wrapped with the following block in an unbreakable group, plus `break-after: avoid` | PDF checker: no page ends with a heading (tagged structure tree) |
-| Sharp large screenshots | Native pixels kept up to ~600 dpi at printed size: the 4K capture is embedded at 3840×2160 (~575 ppi). PNG stays lossless, JPEG is passed through. | `pdfimages -list`, zoom inspection |
-| Selectable text | Chromium text with static TrueType fonts (no Type 3); ligatures and alternates disabled so copied text matches; annotation text is SVG text | Checker extracts text; e2e asserts headings |
+| No orphaned headings | Headings (and runs of headings) are kept with the following block in an unbreakable group, with figures resized so the group fits a page; long code, tables and lists start under their heading via `break-after: avoid` | PDF checker: no page ends with a heading (tagged structure tree) |
+| Sharp large screenshots | Native pixels kept up to `EXPORT_MAX_DPI` (600 by default) at printed size: with the default, the 4K capture is embedded at 3840×2160 (~575 ppi). PNG stays lossless, JPEG is passed through. The free-tier demo uses 300 dpi to save memory. | `pdfimages -list`, zoom inspection |
+| Selectable text | Chromium text with bundled static TrueType fonts, embedded as real subsetted fonts (no Type 3) for every regular, bold and italic weight used; ligatures and alternates disabled so copied text matches; annotation text is SVG text. Characters outside the bundled fonts (CJK, emoji) fall back to system fonts. | Checker extracts text; e2e asserts headings |
 | Annotations and crops in the exact position | One shared SVG renderer for editor, PDF and flattened image; coordinates in original pixels | Visual comparison; e2e |
 | Redacted content stays redacted | Exports embed a raster with blur and crop already applied; the original pixels are not in the PDF | `pdfimages` lists only the cropped, blurred raster |
 | Identical repeat exports | Bundled fonts, in-memory resources, waits for fonts and images, fixed metadata, normalized structure ids | Byte equality in `renderPdf.test.ts` and e2e |
@@ -131,7 +132,7 @@ through environment variables in `render.yaml` (see `docs/DECISIONS.md`, entry 2
 ## Tests
 
 ```bash
-npm run typecheck && npm run lint && npm test   # 69 unit and integration tests
+npm run typecheck && npm run lint && npm test   # 81 unit and integration tests
 npm run build && npm run test:e2e               # 8 Playwright end-to-end tests
 npm run test:load                               # 20 concurrent exports
 npm run check:pdf -- path/to/file.pdf           # pages, images per page, split images, orphaned headings

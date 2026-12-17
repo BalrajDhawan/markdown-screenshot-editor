@@ -49,6 +49,8 @@ export class ExportQueue {
   }
 
   start(): void {
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    this.options.repo.pruneFinishedBefore(weekAgo);
     this.options.repo.requeueInterrupted();
     this.pump();
   }

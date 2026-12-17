@@ -1,7 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import type { BlurAnnotation, ImageEdit } from '@mse/shared';
-import { expandRect, pixelRect, visibleRect, type Rect, type Size } from '@mse/shared/render';
+import {
+  expandRect,
+  pixelateRegion,
+  pixelRect,
+  visibleRect,
+  type Rect,
+  type Size,
+} from '@mse/shared/render';
 
 export interface RasterInput {
   path: string;
@@ -92,36 +99,11 @@ async function gaussian(pixels: Buffer, size: Size, blur: BlurAnnotation): Promi
   writePatch(pixels, size, target, patch);
 }
 
-/**
- * Mosaic identical to the SVG filter used in the editor: one sample per block
- * taken at the block centre, then filled across the block.
- */
+/** Shared mosaic algorithm (identical in the editor), written into the full image. */
 function pixelate(pixels: Buffer, size: Size, blur: BlurAnnotation): void {
-  const target = pixelRect(blur, size);
-  const block = Math.max(2, Math.round(blur.strength));
-  const half = Math.floor(block / 2);
-  const originX = Math.round(blur.x);
-  const originY = Math.round(blur.y);
-  for (let by = originY; by < target.y + target.height; by += block) {
-    for (let bx = originX; bx < target.x + target.width; bx += block) {
-      const sx = Math.min(size.width - 1, Math.max(0, bx + half));
-      const sy = Math.min(size.height - 1, Math.max(0, by + half));
-      const s = (sy * size.width + sx) * 4;
-      for (
-        let y = Math.max(by, target.y);
-        y < Math.min(by + block, target.y + target.height);
-        y++
-      ) {
-        for (
-          let x = Math.max(bx, target.x);
-          x < Math.min(bx + block, target.x + target.width);
-          x++
-        ) {
-          pixels.copy(pixels, (y * size.width + x) * 4, s, s + 4);
-        }
-      }
-    }
-  }
+  const { rect, data } = pixelateRegion(pixels, size, blur);
+  if (rect.width && rect.height)
+    writePatch(pixels, size, rect, Buffer.from(data.buffer, data.byteOffset, data.byteLength));
 }
 
 function writePatch(pixels: Buffer, size: Size, rect: Rect, patch: Buffer): void {

@@ -1,4 +1,11 @@
-"""Create static font instances from the variable fonts (used by app, PDF and flattener)."""
+"""Create static font instances from the variable fonts (used by app, PDF and flattener).
+
+Usage: download the upstream variable fonts from google/fonts (ofl/inter/Inter[opsz,wght].ttf,
+ofl/inter/Inter-Italic[opsz,wght].ttf, ofl/jetbrainsmono/JetBrainsMono[wght].ttf) into
+packages/shared/fonts as Inter-Variable.ttf, Inter-Italic-Variable.ttf and
+JetBrainsMono-Variable.ttf, run this script from that directory (needs fonttools and
+skia-pathops), then delete the variable files.
+"""
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont, OverlapMode
 
@@ -11,6 +18,7 @@ jobs = [
     ("Inter-Italic-Variable.ttf", {"opsz": 14, "wght": 600}, "Inter-SemiBoldItalic.ttf", "SemiBold Italic", 600),
     ("JetBrainsMono-Variable.ttf", {"wght": 400}, "JetBrainsMono-Regular.ttf", "Regular", 400),
     ("JetBrainsMono-Variable.ttf", {"wght": 500}, "JetBrainsMono-Medium.ttf", "Medium", 500),
+    ("JetBrainsMono-Variable.ttf", {"wght": 700}, "JetBrainsMono-Bold.ttf", "Bold", 700),
 ]
 for src, axes, dst, style, weight in jobs:
     font = TTFont(src)

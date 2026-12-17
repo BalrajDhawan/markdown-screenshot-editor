@@ -58,7 +58,8 @@ parse → serialize → parse is stable after the first normalization, and that 
 mdast of the output equals the mdast of the input (no content lost).
 
 **Tradeoff.** We own the mapping for every node type. New block types need a case in
-`parse.ts` and `serialize.ts` (see `docs/EXTENDING.md`). Raw HTML blocks are kept as
+`parse.ts` and `serialize.ts` (see `docs/EXTENDING.md`). Footnotes are shown as their
+markdown (`[^1]`, `[^1]: text`) and written back as real footnotes. Raw HTML blocks are kept as
 plain text rather than rendered.
 
 ## 5. Images are blocks in the editor
@@ -106,13 +107,15 @@ provided by a canvas library. That code is small and lives in `apps/web/src/scre
 
 **Decision.** For exports and the flattened image, the server prepares a raster that
 already has the crop applied and blur/pixelate regions destructively applied
-(`apps/server/src/images/raster.ts`). Vector annotations are drawn on top. The
-editor uses live SVG filters on the original for instant feedback.
+(`apps/server/src/images/raster.ts`). Vector annotations are drawn on top. In the
+editor, blur is a live SVG filter on the original; pixelate is a mosaic image computed
+on a canvas from the image pixels.
 
 **Why.** An SVG blur filter over the original would leave the unredacted image inside
 the PDF, where anyone can extract it. Sample 3 is a redaction checklist; this had to
-be real. Pixelate uses the same block grid in both renderers; gaussian blur uses the
-same sigma and the same neighbourhood (3 sigma).
+be real. Pixelate uses one shared function (`packages/shared/src/render/pixelate.ts`)
+in the editor and on the server, so the mosaic is pixel-identical in both. Gaussian blur
+uses the same sigma and the same neighbourhood (3 sigma) in the SVG filter and in sharp.
 
 **Tradeoff.** Two blur implementations (SVG filter and sharp) that must agree. They
 are visually equivalent, not bit-identical, which is acceptable for a blur.
@@ -217,17 +220,29 @@ labels with ActualText; body text, headings and code copy exactly.
 ## 16. Page-fit rules for the hard cases
 
 - Every image is a `<figure>` with `break-inside: avoid`, sized server-side to fit
-  the content box and capped at `content height − 40 mm`, so a figure can always share
-  its page with the heading that introduces it. The 1920×3740 capture is scaled to fit.
-- Each heading, plus any headings directly after it, is wrapped together with the next
-  block (`.keep { break-inside: avoid }`), and headings have `break-after: avoid`.
-- Table rows never split; the header row repeats. Code blocks may split but wrap.
-- Rasters keep native pixels up to about 600 dpi at their printed size. The 4K
-  dashboard is embedded at 3840×2160 (about 575 ppi), so it stays legible when zoomed.
+  the content box and capped at `content height − 40 mm`. The 1920×3740 capture is scaled
+  to fit one page.
+- A run of headings is wrapped with the block that follows it
+  (`.keep { break-inside: avoid }`), and headings also have `break-after: avoid`.
+- When that block is a figure, the figure is sized against a conservative estimate of
+  the headings' height (lines estimated from text length per heading level), so heading
+  and figure always fit on one page together. Without this, a 2-line title plus two more
+  headings above the tall capture made Chromium split the image.
+- When the block is long (code, table or list estimated at more than half a page), it is
+  not wrapped. `break-after: avoid` keeps the heading with its first lines instead of
+  moving the whole block to a new page and leaving a blank page behind.
+- Table rows never split; the header row repeats. Code blocks may split but wrap. Long
+  unbreakable strings wrap (`overflow-wrap: break-word`), as in the editor.
+- Rasters keep native pixels up to `EXPORT_MAX_DPI` (600 by default) at their printed size.
+  With the default, the 4K dashboard is embedded at 3840×2160 (about 575 ppi), so it stays
+  legible when zoomed.
 
-These rules are verified by `scripts/lib/pdfCheck.mjs` on every e2e and load-test PDF,
-using the tagged structure tree (orphaned headings) and image XObject references per
-page (split images).
+These rules are verified by `scripts/lib/pdfCheck.mjs` on every e2e, load-test and
+layout-test PDF. Orphaned headings come from the tagged structure tree. A split image is
+an image drawn past the top or bottom edge of a page, found by following the graphics
+transform in the content stream. `apps/server/test/printLayout.test.ts` covers stacked
+headings over a tall capture, long code and tables under a heading, unbreakable strings,
+and many screenshots in a row.
 
 ## 17. Versions as full snapshots, not diffs
 

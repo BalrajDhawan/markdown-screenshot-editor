@@ -29,17 +29,19 @@ export function DocumentTopBar({
       <button
         className="btn btn-ghost"
         aria-pressed={historyOpen}
+        aria-label="History"
         onClick={onToggleHistory}
         title={`Version history (${shortcut('Mod+Alt+H')})`}
       >
-        <Icon name="history" /> History
+        <Icon name="history" /> <span className="btn-label">History</span>
       </button>
       <button
         className="btn btn-primary"
         onClick={onExport}
+        aria-label="Export PDF"
         title={`Export as PDF (${shortcut('Mod+Shift+E')})`}
       >
-        <Icon name="download" /> Export PDF
+        <Icon name="download" /> <span className="btn-label">Export PDF</span>
       </button>
     </header>
   );

@@ -17,6 +17,7 @@ export const FONT_FACES: readonly FontFace[] = [
   { family: 'Instrument Serif', file: 'InstrumentSerif-Italic.ttf', weight: 400, style: 'italic' },
   { family: 'JetBrains Mono', file: 'JetBrainsMono-Regular.ttf', weight: 400, style: 'normal' },
   { family: 'JetBrains Mono', file: 'JetBrainsMono-Medium.ttf', weight: 500, style: 'normal' },
+  { family: 'JetBrains Mono', file: 'JetBrainsMono-Bold.ttf', weight: 700, style: 'normal' },
 ];
 
 export function fontFaceCss(urlFor: (file: string) => string): string {

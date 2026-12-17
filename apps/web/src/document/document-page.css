@@ -116,3 +116,29 @@
   flex-direction: column;
   min-width: 0;
 }
+.doc-body {
+  position: relative;
+}
+/* Narrow windows: History floats over the document instead of squeezing it. */
+@media (max-width: 1200px) {
+  .doc-body > .history-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    box-shadow: var(--shadow-panel);
+  }
+}
+@media (max-width: 640px) {
+  .topbar {
+    gap: 6px;
+    padding-right: 10px;
+  }
+  .topbar .btn-label {
+    display: none;
+  }
+  .title-field {
+    max-width: 52vw;
+  }
+}

@@ -1,4 +1,5 @@
 import type { Element, ElementContent, Root, RootContent } from 'hast';
+import type { Root as MdastRoot } from 'mdast';
 import { toString } from 'hast-util-to-string';
 import { common, createLowlight } from 'lowlight';
 import rehypeStringify from 'rehype-stringify';
@@ -36,6 +37,7 @@ export function buildPrintHtml(
   options: PrintHtmlOptions,
 ): { html: string; imageIds: string[] } {
   const mdast = parseMarkdownToMdast(snapshot.markdown);
+  showRawHtmlAsText(mdast);
   const hast = unified().use(remarkRehype).runSync(mdast) as Root;
 
   sanitizeLinks(hast);
@@ -106,6 +108,26 @@ function walk(
       walk(child, fn);
     }
   });
+}
+
+/**
+ * The editor shows raw HTML as text (it never renders it), so the PDF does the
+ * same instead of silently dropping it.
+ */
+function showRawHtmlAsText(root: MdastRoot): void {
+  const visit = (node: { type: string; children?: unknown[] }, inline: boolean) => {
+    if (!node.children) return;
+    node.children = node.children.map((child) => {
+      const c = child as { type: string; value?: string; children?: unknown[] };
+      if (c.type === 'html') {
+        const text = { type: 'text', value: c.value ?? '' };
+        return inline ? text : { type: 'paragraph', children: [text] };
+      }
+      visit(c, inline || c.type === 'paragraph' || c.type === 'heading' || c.type === 'tableCell');
+      return c;
+    });
+  };
+  visit(root as unknown as { type: string; children?: unknown[] }, false);
 }
 
 /** Same grammar set and class names as the editor's lowlight highlighting. */

@@ -30,6 +30,13 @@ describe('images API', () => {
     });
   });
 
+  it('refuses images above the pixel cap', async () => {
+    const { AssetStore } = await import('../src/images/assetStore.js');
+    const { AssetRepository } = await import('../src/db/images.js');
+    const store = new AssetStore(t.ctx.config.dataDir, new AssetRepository(t.ctx.db), 10_000);
+    await expect(store.put(await pngBytes(200, 100))).rejects.toThrow(/megapixels/);
+  });
+
   it('rejects files that are not images', async () => {
     const res = await upload(Buffer.from('not an image'), 'image/png');
     expect(res.statusCode).toBe(415);
@@ -50,6 +57,17 @@ describe('images API', () => {
       payload: { edit, baseEditRev: 0 },
     });
     expect(stale.statusCode).toBe(409);
+  });
+
+  it('ignores a crop that lies entirely outside the image', async () => {
+    const img = (await upload(await pngBytes(100, 50))).json();
+    const edit = { crop: { x: 500, y: 500, width: 10, height: 10 }, annotations: [] };
+    const res = await t.app.inject({
+      method: 'PUT',
+      url: `/api/images/${img.id}/edit`,
+      payload: { edit, baseEditRev: 0 },
+    });
+    expect(res.json().edit.crop).toBeNull();
   });
 
   it('serves a flattened rendering that applies the crop', async () => {

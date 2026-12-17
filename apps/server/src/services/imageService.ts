@@ -94,7 +94,11 @@ export function parseEdit(json: string): ImageEdit {
 
 /** Clamp the crop into the image so stored edits are always renderable. */
 export function sanitizeEdit(edit: ImageEdit, size: { width: number; height: number }): ImageEdit {
-  const crop = edit.crop ? clampRect(edit.crop, size) : null;
+  const c = edit.crop;
+  // A crop that does not overlap the image is meaningless: ignore it rather than clamp to 1px.
+  const overlaps =
+    c && c.x < size.width && c.y < size.height && c.x + c.width > 0 && c.y + c.height > 0;
+  const crop = c && overlaps ? clampRect(c, size) : null;
   const isFull =
     crop &&
     crop.x === 0 &&

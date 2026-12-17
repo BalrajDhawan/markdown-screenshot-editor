@@ -18,7 +18,12 @@ function persist(jobs: ExportJob[]): void {
 }
 
 function setJobs(jobs: ExportJob[]): void {
-  const trimmed = jobs.slice(0, KEEP);
+  // Keep every job still in progress; only old finished ones fall off the list.
+  const finished = jobs.filter((j) => !isActive(j));
+  const keepFinished = new Set(
+    finished.slice(0, Math.max(0, KEEP - (jobs.length - finished.length))),
+  );
+  const trimmed = jobs.filter((j) => isActive(j) || keepFinished.has(j));
   exportStore.set(trimmed);
   persist(trimmed);
   schedulePoll();

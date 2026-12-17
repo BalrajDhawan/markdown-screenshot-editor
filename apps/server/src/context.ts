@@ -51,7 +51,11 @@ export function fontFiles(config: AppConfig): string[] {
 export function createContext(config: AppConfig, overrides: ContextOverrides = {}): AppContext {
   const db = openDatabase(join(config.dataDir, 'app.db'));
   const events = new EventBus();
-  const assets = new AssetStore(join(config.dataDir, 'assets'), new AssetRepository(db));
+  const assets = new AssetStore(
+    join(config.dataDir, 'assets'),
+    new AssetRepository(db),
+    config.maxImagePixels,
+  );
   const documents = new DocumentService(new DocumentRepository(db), events);
   const images = new ImageService(new ImageRepository(db), assets, events);
   const versions = new VersionService(new VersionRepository(db), documents, images);
