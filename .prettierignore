@@ -1,0 +1,6 @@
+samples/
+dist/
+data/
+node_modules/
+package-lock.json
+*.md

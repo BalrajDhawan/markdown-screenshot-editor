@@ -1,0 +1,39 @@
+/* Trupeer design language: warm paper surfaces, ink text, olive primary, hairlines, square corners. */
+:root {
+  --paper: #fffbf2;
+  --paper-2: #f5f1e9;
+  --paper-3: #f3ece0;
+  --surface: #fffdf7;
+  --ink: #1c1a16;
+  --ink-2: #322f29;
+  --muted: #8a857e;
+  --hairline: #e7e3d8;
+  --hairline-strong: #c2bdb4;
+  --olive: #4c5d44;
+  --olive-hover: #3f4e38;
+  --olive-2: #63755a;
+  --sage: #dae9c4;
+  --sage-hover: #cddfb4;
+  --rose: #884f4e;
+  --rose-soft: #feece5;
+  --danger: #a33a32;
+  --danger-soft: #fbe9e6;
+  --warn: #8a6a1f;
+  --warn-soft: #fbf1d8;
+  --focus: #4c5d44;
+
+  --font-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --radius: 2px;
+  --radius-lg: 4px;
+  --shadow-pop: 0 1px 0 rgba(28, 26, 22, 0.04), 0 8px 24px -6px rgba(28, 26, 22, 0.18);
+  --shadow-panel: 0 0 0 1px var(--hairline), 0 12px 40px -12px rgba(28, 26, 22, 0.22);
+
+  --sidebar-width: 272px;
+  --topbar-height: 52px;
+  --page-width: 760px;
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}

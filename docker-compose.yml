@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    ports:
+      - '3000:3000'
+    volumes:
+      - ./data:/app/data
+    environment:
+      - EXPORT_CONCURRENCY=3
+    init: true
+    ipc: host
+    restart: unless-stopped

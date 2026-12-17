@@ -1,0 +1,30 @@
+import { loadConfig } from './config.js';
+import { createContext } from './context.js';
+import { buildApp } from './app.js';
+
+async function main(): Promise<void> {
+  const config = loadConfig();
+  const ctx = createContext(config);
+  if (config.seedSamples && !ctx.meta.get('samples_seeded')) {
+    const count = await ctx.imports.importSamples(config.samplesDir);
+    ctx.meta.set('samples_seeded', new Date().toISOString());
+    console.log(`Seeded ${count} sample document(s) from ${config.samplesDir}`);
+  }
+  const app = await buildApp(ctx, { logger: true });
+
+  const shutdown = async (signal: string) => {
+    app.log.info(`${signal} received, shutting down`);
+    await app.close();
+    ctx.db.close();
+    process.exit(0);
+  };
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+
+  await app.listen({ port: config.port, host: config.host });
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
