@@ -8,6 +8,9 @@ export interface WorkerSettings {
   printCssPath: string;
   concurrency: number;
   jobTimeoutMs: number;
+  maxDpi: number;
+  browserIdleMs: number;
+  imageThreads: number;
 }
 
 export interface RenderRequest {

@@ -43,7 +43,10 @@ export async function buildApp(
       .send({ error: 'internal', message: 'Something went wrong on the server.' });
   });
 
-  app.get('/api/health', async () => ({ ok: true }));
+  // Liveness for load balancers (Render health check): cheap, never touches the worker.
+  const health = async () => ({ ok: true, uptimeSeconds: Math.round(process.uptime()) });
+  app.get('/healthz', health);
+  app.get('/api/health', health);
   documentRoutes(app, ctx);
   imageRoutes(app, ctx);
   for (const register of options.routes ?? []) register(app, ctx);

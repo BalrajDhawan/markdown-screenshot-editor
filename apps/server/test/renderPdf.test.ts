@@ -34,6 +34,9 @@ describe('PDF rendering of the sample documents', () => {
       printCssPath: t.ctx.config.printCssPath,
       concurrency: 1,
       jobTimeoutMs: 60_000,
+      maxDpi: 600,
+      browserIdleMs: 0,
+      imageThreads: 0,
     };
     const result = await renderPdf(
       await pool.get(),

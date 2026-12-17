@@ -65,6 +65,9 @@ export function createContext(config: AppConfig, overrides: ContextOverrides = {
         printCssPath: config.printCssPath,
         concurrency: config.export.concurrency,
         jobTimeoutMs: config.export.jobTimeoutMs,
+        maxDpi: config.export.maxDpi,
+        browserIdleMs: config.export.browserIdleMs,
+        imageThreads: config.export.imageThreads,
       });
   const exports = new ExportQueue({
     repo: new ExportJobRepository(db),

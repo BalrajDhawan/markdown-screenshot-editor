@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const isBuilt = fileURLToPath(import.meta.url).includes(`${sep}dist${sep}`);
 
-function intFromEnv(name: string, fallback: number): number {
+function intFromEnv(name: string, fallback: number, allowZero = false): number {
   const raw = process.env[name];
   const value = raw === undefined ? NaN : Number.parseInt(raw, 10);
-  return Number.isFinite(value) && value > 0 ? value : fallback;
+  return Number.isFinite(value) && (value > 0 || (allowZero && value === 0)) ? value : fallback;
 }
 
 export interface AppConfig {
@@ -26,6 +26,12 @@ export interface AppConfig {
     concurrency: number;
     jobTimeoutMs: number;
     maxQueued: number;
+    /** Print resolution cap for screenshots (dpi at printed size). Lower it on small machines. */
+    maxDpi: number;
+    /** Close the idle browser after this long (0 = keep it running). Frees memory on small hosts. */
+    browserIdleMs: number;
+    /** libvips threads for image preparation in the worker (0 = library default). */
+    imageThreads: number;
     /** Token bucket per client: burst size and refill per second. */
     rateBurst: number;
     rateRefillPerSec: number;
@@ -54,6 +60,9 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
       concurrency: intFromEnv('EXPORT_CONCURRENCY', 3),
       jobTimeoutMs: intFromEnv('EXPORT_TIMEOUT_MS', 90_000),
       maxQueued: intFromEnv('EXPORT_MAX_QUEUED', 200),
+      maxDpi: intFromEnv('EXPORT_MAX_DPI', 600),
+      browserIdleMs: intFromEnv('EXPORT_BROWSER_IDLE_MS', 5 * 60_000, true),
+      imageThreads: intFromEnv('EXPORT_IMAGE_THREADS', 0, true),
       rateBurst: intFromEnv('EXPORT_RATE_BURST', 30),
       rateRefillPerSec: intFromEnv('EXPORT_RATE_PER_SEC', 1),
     },

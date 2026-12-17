@@ -5,12 +5,16 @@
  */
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import sharp from 'sharp';
 import type { FromWorker, ToWorker, WorkerSettings } from '../protocol.js';
 import { BrowserPool, Semaphore } from './browserPool.js';
 import { renderPdf } from './renderPdf.js';
 
 const settings = JSON.parse(process.env.EXPORT_WORKER_SETTINGS ?? '{}') as WorkerSettings;
-const pool = new BrowserPool();
+const pool = new BrowserPool(settings.browserIdleMs);
+// Rasters are prepared once per export; libvips' operation cache would only hold memory.
+sharp.cache(false);
+if (settings.imageThreads > 0) sharp.concurrency(settings.imageThreads);
 const pages = new Semaphore(Math.max(1, settings.concurrency));
 
 function send(message: FromWorker): void {
@@ -27,14 +31,15 @@ async function handle(request: Extract<ToWorker, { type: 'render' }>): Promise<v
   try {
     await pages.run(async () => {
       send({ type: 'progress', jobId, progress: 0.05 });
-      const browser = await pool.get();
-      const result = await renderPdf(
-        browser,
-        request.snapshot,
-        request.cacheKey,
-        settings,
-        (progress) => send({ type: 'progress', jobId, progress }),
-        controller.signal,
+      const result = await pool.use((browser) =>
+        renderPdf(
+          browser,
+          request.snapshot,
+          request.cacheKey,
+          settings,
+          (progress) => send({ type: 'progress', jobId, progress }),
+          controller.signal,
+        ),
       );
       await mkdir(dirname(request.outputPath), { recursive: true });
       const tmp = `${request.outputPath}.${process.pid}.${jobId}.tmp`;

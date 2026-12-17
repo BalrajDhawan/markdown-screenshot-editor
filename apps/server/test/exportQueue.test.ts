@@ -5,6 +5,7 @@ import type { FromWorker, RenderRequest } from '../src/export/protocol.js';
 import { exportCacheKey, type ExportSnapshot } from '../src/export/snapshot.js';
 import { RateLimiter } from '../src/export/rateLimit.js';
 import { contentDisposition } from '../src/routes/exports.js';
+import { loadConfig } from '../src/config.js';
 import { createTestApp } from './helpers.js';
 
 /** In-memory worker: records requests; the test decides when each finishes. */
@@ -45,6 +46,7 @@ describe('export queue', () => {
     t = await createTestApp(
       {
         export: {
+          ...loadConfig().export,
           concurrency: 2,
           jobTimeoutMs: 1000,
           maxQueued: 5,

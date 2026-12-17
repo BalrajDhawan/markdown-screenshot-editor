@@ -52,7 +52,7 @@ export async function renderPdf(
       mime: image.mime,
       image: { width: image.width, height: image.height },
       edit: image.edit,
-      maxWidth: maxRasterWidth(display.width),
+      maxWidth: maxRasterWidth(display.width, settings.maxDpi),
     });
     resources.set(`/images/${id}`, { body: raster.buffer, contentType: raster.mime });
     onProgress(0.1 + (0.4 * (i + 1)) / Math.max(1, imageIds.length));

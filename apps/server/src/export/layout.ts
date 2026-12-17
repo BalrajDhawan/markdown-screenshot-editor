@@ -39,11 +39,12 @@ export function figureSizeMm(
 
 /**
  * Raster resolution cap for print. Screenshots keep their native pixels unless
- * they exceed ~600 dpi at their printed size, so dense 4K captures stay sharp
- * when zoomed while absurdly large images do not bloat the PDF.
+ * they exceed `dpi` at their printed size (600 by default), so dense 4K captures
+ * stay sharp when zoomed while very large images neither bloat the PDF nor make
+ * Chromium decode huge bitmaps. Small hosts can lower the cap (EXPORT_MAX_DPI).
  */
-export function maxRasterWidth(displayWidthMm: number): number {
-  return Math.ceil((displayWidthMm / 25.4) * 600);
+export function maxRasterWidth(displayWidthMm: number, dpi = 600): number {
+  return Math.ceil((displayWidthMm / 25.4) * dpi);
 }
 
 function round(n: number): number {

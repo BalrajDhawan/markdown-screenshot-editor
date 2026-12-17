@@ -7,6 +7,7 @@
  *
  *   npm run test:load                 # starts a temporary server (needs `npm run build`)
  *   BASE=http://localhost:3000 npm run test:load   # against a running server
+ *   REQUESTS=12 TIMEOUT_MS=900000 ...              # fewer requests, longer wait (small hosts)
  */
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -17,6 +18,7 @@ import { checkPdf } from './lib/pdfCheck.mjs';
 const REQUESTS = Number(process.env.REQUESTS ?? 20);
 const DISTINCT = Math.max(1, Math.floor(REQUESTS / 2));
 const PORT = Number(process.env.PORT ?? 3399);
+const TIMEOUT_MS = Number(process.env.TIMEOUT_MS ?? 180_000);
 let BASE = process.env.BASE;
 let server;
 let dataDir;
@@ -130,7 +132,7 @@ async function main() {
   const finishedAt = new Map();
   let jobs = accepted;
   while (jobs.some((j) => j.status === 'queued' || j.status === 'running')) {
-    if (performance.now() - t0 > 180_000) throw new Error('Timed out waiting for exports');
+    if (performance.now() - t0 > TIMEOUT_MS) throw new Error('Timed out waiting for exports');
     await sleep(250);
     const ids = jobs.map((j) => j.id).join(',');
     jobs = (await json(`/api/exports?ids=${ids}`)).body;
