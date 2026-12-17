@@ -33,10 +33,13 @@ The three samples are imported on first start.
 
 ## What does not work yet, or was not verified
 
-- **Docker was not run.** The container I built this in has no Docker daemon. The Dockerfile
-  and compose file follow the official Playwright image setup, but I have not seen them start.
-  `npm start` is verified, and so is everything in CI (typecheck, lint, unit, real-render
-  integration, e2e and load tests on GitHub Actions).
+- **Docker was not run.** The container I built this in has no Docker daemon. As a proxy I
+  reproduced the image's build and runtime layout by hand: a clean checkout, `npm ci`, build,
+  `npm prune --omit=dev`, then only the files the runtime stage copies. That server started and
+  exported all three samples, and doing it caught two Dockerfile bugs (a missing stylesheet and a
+  workspace-level dependency). The base image itself is untested. `npm start` is verified, and so
+  is everything in CI (typecheck, lint, unit, real-render integration, e2e and load tests on
+  GitHub Actions).
 - Ordered-list numbers in PDFs are tagged by Chromium as labels with ActualText, so some
   viewers based on pdf.js leave them out when copying. Body text, headings and code copy
   exactly.

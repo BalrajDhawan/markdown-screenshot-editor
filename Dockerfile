@@ -7,7 +7,9 @@ COPY apps/server/package.json apps/server/
 COPY packages/shared/package.json packages/shared/
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npm run build && npm prune --omit=dev
+# Workspace-level node_modules hold versions that differ from the hoisted ones; make sure
+# the directories exist so the runtime stage can copy them unconditionally.
+RUN npm run build && npm prune --omit=dev && mkdir -p apps/server/node_modules
 
 FROM mcr.microsoft.com/playwright:v1.63.0-noble
 WORKDIR /app
@@ -15,7 +17,9 @@ ENV NODE_ENV=production PORT=3000 DATA_DIR=/app/data PLAYWRIGHT_BROWSERS_PATH=/m
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./
 COPY --from=build /app/apps/server/package.json ./apps/server/
+COPY --from=build /app/apps/server/node_modules ./apps/server/node_modules
 COPY --from=build /app/apps/server/dist ./apps/server/dist
+COPY --from=build /app/apps/server/assets ./apps/server/assets
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 COPY --from=build /app/packages/shared ./packages/shared
 COPY samples ./samples

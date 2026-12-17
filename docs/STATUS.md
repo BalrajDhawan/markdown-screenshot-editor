@@ -20,4 +20,5 @@
 - GitHub Actions: all steps green (including e2e and load test).
 - All three samples exported unedited and after adding crop, blur, pixelate, shapes and text
   to every screenshot: no split images, no orphaned headings, annotations in position.
-- Not verified: `docker compose up` (no Docker daemon in the build environment).
+- Not verified: `docker compose up` (no Docker daemon in the build environment). The image's
+  build and runtime file layout was reproduced by hand and exports all samples.
