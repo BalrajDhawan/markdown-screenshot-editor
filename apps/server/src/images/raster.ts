@@ -32,7 +32,8 @@ export async function prepareRaster(input: RasterInput): Promise<Raster> {
   const rect = visibleRect(edit, image);
   const blurs = edit.annotations.filter((a): a is BlurAnnotation => a.type === 'blur');
   const needsResize = input.maxWidth !== undefined && rect.width > input.maxWidth;
-  const isWhole = rect.x === 0 && rect.y === 0 && rect.width === image.width && rect.height === image.height;
+  const isWhole =
+    rect.x === 0 && rect.y === 0 && rect.width === image.width && rect.height === image.height;
   const source = await readFile(input.path);
 
   if (!blurs.length && !needsResize && isWhole && input.mime !== 'image/gif') {
@@ -47,7 +48,9 @@ export async function prepareRaster(input: RasterInput): Promise<Raster> {
     else await gaussian(pixels, size, blur);
   }
 
-  let pipeline = sharp(pixels, { raw: { width: size.width, height: size.height, channels: 4 } }).extract({
+  let pipeline = sharp(pixels, {
+    raw: { width: size.width, height: size.height, channels: 4 },
+  }).extract({
     left: rect.x,
     top: rect.y,
     width: rect.width,
@@ -62,7 +65,10 @@ export async function prepareRaster(input: RasterInput): Promise<Raster> {
   }
   const isJpeg = input.mime === 'image/jpeg';
   const buffer = isJpeg
-    ? await pipeline.flatten({ background: '#ffffff' }).jpeg({ quality: 92, chromaSubsampling: '4:4:4' }).toBuffer()
+    ? await pipeline
+        .flatten({ background: '#ffffff' })
+        .jpeg({ quality: 92, chromaSubsampling: '4:4:4' })
+        .toBuffer()
     : await pipeline.png({ compressionLevel: 9, adaptiveFiltering: true }).toBuffer();
   return { buffer, mime: isJpeg ? 'image/jpeg' : 'image/png', width, height, rect };
 }
@@ -75,7 +81,12 @@ async function gaussian(pixels: Buffer, size: Size, blur: BlurAnnotation): Promi
   const patch = await sharp(pixels, { raw: { ...size, channels: 4 } })
     .extract({ left: source.x, top: source.y, width: source.width, height: source.height })
     .blur(Math.max(0.3, blur.strength))
-    .extract({ left: target.x - source.x, top: target.y - source.y, width: target.width, height: target.height })
+    .extract({
+      left: target.x - source.x,
+      top: target.y - source.y,
+      width: target.width,
+      height: target.height,
+    })
     .raw()
     .toBuffer();
   writePatch(pixels, size, target, patch);
@@ -96,8 +107,16 @@ function pixelate(pixels: Buffer, size: Size, blur: BlurAnnotation): void {
       const sx = Math.min(size.width - 1, Math.max(0, bx + half));
       const sy = Math.min(size.height - 1, Math.max(0, by + half));
       const s = (sy * size.width + sx) * 4;
-      for (let y = Math.max(by, target.y); y < Math.min(by + block, target.y + target.height); y++) {
-        for (let x = Math.max(bx, target.x); x < Math.min(bx + block, target.x + target.width); x++) {
+      for (
+        let y = Math.max(by, target.y);
+        y < Math.min(by + block, target.y + target.height);
+        y++
+      ) {
+        for (
+          let x = Math.max(bx, target.x);
+          x < Math.min(bx + block, target.x + target.width);
+          x++
+        ) {
           pixels.copy(pixels, (y * size.width + x) * 4, s, s + 4);
         }
       }
@@ -108,6 +127,11 @@ function pixelate(pixels: Buffer, size: Size, blur: BlurAnnotation): void {
 function writePatch(pixels: Buffer, size: Size, rect: Rect, patch: Buffer): void {
   const rowBytes = rect.width * 4;
   for (let row = 0; row < rect.height; row++) {
-    patch.copy(pixels, ((rect.y + row) * size.width + rect.x) * 4, row * rowBytes, (row + 1) * rowBytes);
+    patch.copy(
+      pixels,
+      ((rect.y + row) * size.width + rect.x) * 4,
+      row * rowBytes,
+      (row + 1) * rowBytes,
+    );
   }
 }

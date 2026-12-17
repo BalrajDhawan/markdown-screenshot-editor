@@ -41,11 +41,14 @@ export const ImageCopies = Extension.create<{ documentId: string }>({
           transformPasted(slice, view) {
             const present = imageIdsIn(view.state.doc);
             const content = mapFragment(slice.content, (node) => {
-              const id = node.type.name === 'image' ? imageIdFromSrc(node.attrs.src as string) : null;
+              const id =
+                node.type.name === 'image' ? imageIdFromSrc(node.attrs.src as string) : null;
               if (!id) return node;
               const record = getImageRecord(id);
               const isMove = !present.has(id) && record?.documentId === documentId;
-              return isMove ? node : node.type.create({ ...node.attrs, pendingCopy: crypto.randomUUID() });
+              return isMove
+                ? node
+                : node.type.create({ ...node.attrs, pendingCopy: crypto.randomUUID() });
             });
             return new Slice(content, slice.openStart, slice.openEnd);
           },
@@ -56,7 +59,9 @@ export const ImageCopies = Extension.create<{ documentId: string }>({
               const token = node.attrs.pendingCopy as string | null;
               if (node.type.name !== 'image' || !token || inflight.has(token)) return;
               inflight.add(token);
-              void duplicate(editor, documentId, String(node.attrs.src), token).finally(() => inflight.delete(token));
+              void duplicate(editor, documentId, String(node.attrs.src), token).finally(() =>
+                inflight.delete(token),
+              );
             });
           },
         }),
@@ -65,7 +70,12 @@ export const ImageCopies = Extension.create<{ documentId: string }>({
   },
 });
 
-async function duplicate(editor: Editor, documentId: string, src: string, token: string): Promise<void> {
+async function duplicate(
+  editor: Editor,
+  documentId: string,
+  src: string,
+  token: string,
+): Promise<void> {
   const id = imageIdFromSrc(src);
   if (!id) return;
   let newSrc: string | null = null;
@@ -80,7 +90,11 @@ async function duplicate(editor: Editor, documentId: string, src: string, token:
   const tr = editor.state.tr;
   editor.state.doc.descendants((node, pos) => {
     if (node.type.name === 'image' && node.attrs.pendingCopy === token) {
-      tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: newSrc ?? node.attrs.src, pendingCopy: null });
+      tr.setNodeMarkup(pos, undefined, {
+        ...node.attrs,
+        src: newSrc ?? node.attrs.src,
+        pendingCopy: null,
+      });
     }
   });
   if (tr.docChanged) editor.view.dispatch(tr);

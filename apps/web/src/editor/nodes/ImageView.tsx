@@ -12,8 +12,15 @@ export function ImageView({ node, selected }: ReactNodeViewProps) {
   const alt = String(node.attrs.alt ?? '');
   const imageId = imageIdFromSrc(src);
   return (
-    <NodeViewWrapper className={`doc-image${selected ? ' is-selected' : ''}`} data-image-id={imageId ?? undefined}>
-      {imageId ? <ManagedImage imageId={imageId} alt={alt} /> : <ExternalImage src={src} alt={alt} />}
+    <NodeViewWrapper
+      className={`doc-image${selected ? ' is-selected' : ''}`}
+      data-image-id={imageId ?? undefined}
+    >
+      {imageId ? (
+        <ManagedImage imageId={imageId} alt={alt} />
+      ) : (
+        <ExternalImage src={src} alt={alt} />
+      )}
     </NodeViewWrapper>
   );
 }

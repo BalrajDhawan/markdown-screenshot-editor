@@ -1,5 +1,13 @@
 import { createHash } from 'node:crypto';
-import { stableStringify, type DocumentDetail, type ImageEdit, type ImageRecord, type Version, type VersionChangeSummary, type VersionReason } from '@mse/shared';
+import {
+  stableStringify,
+  type DocumentDetail,
+  type ImageEdit,
+  type ImageRecord,
+  type Version,
+  type VersionChangeSummary,
+  type VersionReason,
+} from '@mse/shared';
 import { collectImageIds, markdownWords } from '@mse/shared/markdown';
 import type { VersionRepository, VersionRow } from '../db/versions.js';
 import { notFound } from '../http/errors.js';
@@ -72,7 +80,10 @@ export class VersionService {
   /** True if the document has changed since its latest version. */
   hasUnversionedChanges(documentId: string): boolean {
     const doc = this.documents.require(documentId);
-    return this.repo.latest(documentId)?.snapshot_hash !== hashSnapshot(this.snapshot(doc.title, doc.markdown));
+    return (
+      this.repo.latest(documentId)?.snapshot_hash !==
+      hashSnapshot(this.snapshot(doc.title, doc.markdown))
+    );
   }
 
   list(documentId: string): Version[] {
@@ -95,7 +106,11 @@ export class VersionService {
    * Non-destructive restore: the current state is saved as a version first,
    * then text and image edits are put back, then the result is versioned too.
    */
-  restore(versionId: string): { document: DocumentDetail; images: ImageRecord[]; previousVersionId: string } {
+  restore(versionId: string): {
+    document: DocumentDetail;
+    images: ImageRecord[];
+    previousVersionId: string;
+  } {
     const row = this.require(versionId);
     // May return an existing identical version; either way it holds the pre-restore state.
     const previous = this.capture(row.document_id, 'before-restore');
@@ -103,7 +118,9 @@ export class VersionService {
     for (const [id, image] of Object.entries(images)) this.images.restoreEdit(id, image.edit);
     const document = this.documents.overwrite(row.document_id, row.markdown);
     this.capture(row.document_id, 'restore', `Restored version from ${row.created_at}`);
-    const records = Object.keys(images).flatMap((id) => (this.images.find(id) ? [this.images.get(id)] : []));
+    const records = Object.keys(images).flatMap((id) =>
+      this.images.find(id) ? [this.images.get(id)] : [],
+    );
     return { document, images: records, previousVersionId: previous.id };
   }
 
@@ -135,15 +152,23 @@ function hashSnapshot(snapshot: Snapshot): string {
 }
 
 function fromRow(row: VersionRow): Snapshot {
-  return { title: row.title, markdown: row.markdown, images: JSON.parse(row.images_json) as Record<string, VersionImage> };
+  return {
+    title: row.title,
+    markdown: row.markdown,
+    images: JSON.parse(row.images_json) as Record<string, VersionImage>,
+  };
 }
 
 /** Word-level and image-level change summary relative to the previous version. */
 export function summarize(previous: Snapshot | null, next: Snapshot): VersionChangeSummary {
   // The first version has nothing to compare with; the UI shows totals instead.
-  if (!previous) return { wordsAdded: 0, wordsRemoved: 0, imagesAdded: 0, imagesRemoved: 0, imagesEdited: 0 };
+  if (!previous)
+    return { wordsAdded: 0, wordsRemoved: 0, imagesAdded: 0, imagesRemoved: 0, imagesEdited: 0 };
   const count = (words: string[]) =>
-    words.map(normalizeWord).filter(Boolean).reduce((m, w) => m.set(w, (m.get(w) ?? 0) + 1), new Map<string, number>());
+    words
+      .map(normalizeWord)
+      .filter(Boolean)
+      .reduce((m, w) => m.set(w, (m.get(w) ?? 0) + 1), new Map<string, number>());
   const before = count(markdownWords(previous.markdown));
   const after = count(markdownWords(next.markdown));
   let wordsAdded = 0;

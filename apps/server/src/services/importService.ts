@@ -1,7 +1,12 @@
 import { readdir, readFile, realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import type { DocumentDetail } from '@mse/shared';
-import { imageIdFromSrc, imageSrc, normalizeMarkdown, rewriteImageUrls } from '@mse/shared/markdown';
+import {
+  imageIdFromSrc,
+  imageSrc,
+  normalizeMarkdown,
+  rewriteImageUrls,
+} from '@mse/shared/markdown';
 import { newId } from '../ids.js';
 import type { DocumentService } from './documentService.js';
 import type { ImageService } from './imageService.js';
@@ -19,7 +24,11 @@ export class ImportService {
    * Import markdown, turning relative image references into image records so
    * they become editable screenshots. Unresolvable references are left as-is.
    */
-  async importMarkdown(markdown: string, resolveImage: ImageResolver, title?: string): Promise<DocumentDetail> {
+  async importMarkdown(
+    markdown: string,
+    resolveImage: ImageResolver,
+    title?: string,
+  ): Promise<DocumentDetail> {
     const documentId = newId('document');
     const rewritten = await rewriteImageUrls(markdown, async (url) => {
       if (!isRelativePath(url)) return null;
@@ -34,7 +43,11 @@ export class ImportService {
   /** Import every `<dir>/document.md` under `samplesDir` (first boot). Returns the new documents. */
   async importSamples(samplesDir: string): Promise<DocumentDetail[]> {
     const entries = await readdir(samplesDir, { withFileTypes: true }).catch(() => []);
-    const dirs = entries.filter((e) => e.isDirectory()).map((e) => e.name).sort().reverse();
+    const dirs = entries
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name)
+      .sort()
+      .reverse();
     const imported: DocumentDetail[] = [];
     // Reverse order so the first sample ends up most recently updated (top of the list).
     for (const name of dirs) {
@@ -48,7 +61,12 @@ export class ImportService {
 }
 
 function isRelativePath(url: string): boolean {
-  return !/^[a-z][a-z0-9+.-]*:/i.test(url) && !url.startsWith('/') && !url.startsWith('#') && !imageIdFromSrc(url);
+  return (
+    !/^[a-z][a-z0-9+.-]*:/i.test(url) &&
+    !url.startsWith('/') &&
+    !url.startsWith('#') &&
+    !imageIdFromSrc(url)
+  );
 }
 
 /** Reads files relative to `root`, refusing anything that escapes it. */

@@ -27,7 +27,14 @@ export interface Style {
   blur: number; // index into BLUR_STRENGTHS
 }
 
-export const DEFAULT_STYLE: Style = { color: COLORS[0], stroke: 1, font: 1, bold: true, blurMode: 'blur', blur: 1 };
+export const DEFAULT_STYLE: Style = {
+  color: COLORS[0],
+  stroke: 1,
+  font: 1,
+  bold: true,
+  blurMode: 'blur',
+  blur: 1,
+};
 
 /**
  * Sizes are defined for a ~800px screenshot and scaled with the image, so a
@@ -39,24 +46,47 @@ export function scaleUnit(image: Size): number {
 
 export const MIN_SHAPE = 4;
 
-export function createShape(tool: DrawTool, id: string, a: Point, b: Point, style: Style, unit: number): Annotation {
+export function createShape(
+  tool: DrawTool,
+  id: string,
+  a: Point,
+  b: Point,
+  style: Style,
+  unit: number,
+): Annotation {
   const strokeWidth = STROKE_SIZES[style.stroke]! * unit;
   if (tool === 'line' || tool === 'arrow') {
     return { id, type: tool, x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: style.color, strokeWidth };
   }
   const r = rectFromPoints(a.x, a.y, b.x, b.y);
   if (tool === 'blur') {
-    return { id, type: 'blur', ...r, mode: style.blurMode, strength: BLUR_STRENGTHS[style.blur]! * unit };
+    return {
+      id,
+      type: 'blur',
+      ...r,
+      mode: style.blurMode,
+      strength: BLUR_STRENGTHS[style.blur]! * unit,
+    };
   }
   return { id, type: tool, ...r, stroke: style.color, strokeWidth, fill: null };
 }
 
 export function createText(id: string, at: Point, style: Style, unit: number): TextAnnotation {
-  return { id, type: 'text', x: at.x, y: at.y, text: '', fontSize: FONT_SIZES[style.font]! * unit, color: style.color, bold: style.bold };
+  return {
+    id,
+    type: 'text',
+    x: at.x,
+    y: at.y,
+    text: '',
+    fontSize: FONT_SIZES[style.font]! * unit,
+    color: style.color,
+    bold: style.bold,
+  };
 }
 
 export function isTooSmall(a: Annotation): boolean {
-  if (a.type === 'line' || a.type === 'arrow') return Math.hypot(a.x2 - a.x1, a.y2 - a.y1) < MIN_SHAPE;
+  if (a.type === 'line' || a.type === 'arrow')
+    return Math.hypot(a.x2 - a.x1, a.y2 - a.y1) < MIN_SHAPE;
   if (a.type === 'text') return !a.text.trim();
   return a.width < MIN_SHAPE || a.height < MIN_SHAPE;
 }
@@ -78,7 +108,8 @@ export function findAnnotation(edit: ImageEdit, id: string | null): Annotation |
 }
 
 export function translate(a: Annotation, dx: number, dy: number): Annotation {
-  if (a.type === 'line' || a.type === 'arrow') return { ...a, x1: a.x1 + dx, y1: a.y1 + dy, x2: a.x2 + dx, y2: a.y2 + dy };
+  if (a.type === 'line' || a.type === 'arrow')
+    return { ...a, x1: a.x1 + dx, y1: a.y1 + dy, x2: a.x2 + dx, y2: a.y2 + dy };
   return { ...a, x: a.x + dx, y: a.y + dy };
 }
 
@@ -143,9 +174,16 @@ export function constrain(tool: DrawTool, a: Point, b: Point): Point {
 
 /** Crops are whole pixels inside the image; a crop equal to the image means "no crop". */
 export function normalizeCrop(rect: Rect, image: Size): Crop | null {
-  const rounded = { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) };
+  const rounded = {
+    x: Math.round(rect.x),
+    y: Math.round(rect.y),
+    width: Math.round(rect.width),
+    height: Math.round(rect.height),
+  };
   const crop = clampRect(rounded, image);
-  return crop.x === 0 && crop.y === 0 && crop.width === image.width && crop.height === image.height ? null : crop;
+  return crop.x === 0 && crop.y === 0 && crop.width === image.width && crop.height === image.height
+    ? null
+    : crop;
 }
 
 export function setCrop(edit: ImageEdit, rect: Rect | null, image: Size): ImageEdit {
@@ -155,7 +193,8 @@ export function setCrop(edit: ImageEdit, rect: Rect | null, image: Size): ImageE
 /** Round geometry to 0.1px so stored edits stay compact and stable. */
 export function tidy(a: Annotation): Annotation {
   const r = (n: number) => Math.round(n * 10) / 10;
-  if (a.type === 'line' || a.type === 'arrow') return { ...a, x1: r(a.x1), y1: r(a.y1), x2: r(a.x2), y2: r(a.y2) };
+  if (a.type === 'line' || a.type === 'arrow')
+    return { ...a, x1: r(a.x1), y1: r(a.y1), x2: r(a.x2), y2: r(a.y2) };
   if (a.type === 'text') return { ...a, x: r(a.x), y: r(a.y) };
   return { ...a, x: r(a.x), y: r(a.y), width: r(a.width), height: r(a.height) };
 }

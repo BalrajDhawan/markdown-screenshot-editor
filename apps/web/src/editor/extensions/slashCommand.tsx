@@ -20,7 +20,9 @@ const SlashMenu = forwardRef<MenuHandle, MenuProps>(function SlashMenu({ items, 
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => setIndex(0), [items]);
   useEffect(() => {
-    listRef.current?.querySelector<HTMLElement>(`[data-index="${index}"]`)?.scrollIntoView({ block: 'nearest' });
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-index="${index}"]`)
+      ?.scrollIntoView({ block: 'nearest' });
   }, [index]);
 
   useImperativeHandle(ref, () => ({
@@ -92,8 +94,15 @@ export const SlashCommand = Extension.create<{ documentId: string }>({
         char: '/',
         allow: ({ editor }) => !editor.isActive('codeBlock') && !editor.isActive('table'),
         items: ({ query }) => filterCommands(query),
-        command: ({ editor, range, props }: { editor: Editor; range: Range; props: BlockCommand }) =>
-          props.run(editor, range, documentId),
+        command: ({
+          editor,
+          range,
+          props,
+        }: {
+          editor: Editor;
+          range: Range;
+          props: BlockCommand;
+        }) => props.run(editor, range, documentId),
         render: () => {
           let renderer: ReactRenderer<MenuHandle, MenuProps> | null = null;
           let host: HTMLDivElement | null = null;
@@ -110,7 +119,10 @@ export const SlashCommand = Extension.create<{ documentId: string }>({
               position(host, props.clientRect?.());
             },
             onUpdate(props: SuggestionProps<BlockCommand, BlockCommand>) {
-              renderer?.updateProps({ items: props.items, select: (item: BlockCommand) => props.command(item) });
+              renderer?.updateProps({
+                items: props.items,
+                select: (item: BlockCommand) => props.command(item),
+              });
               if (host) position(host, props.clientRect?.());
             },
             onKeyDown(props: SuggestionKeyDownProps) {

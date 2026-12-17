@@ -35,24 +35,38 @@ describe('PDF rendering of the sample documents', () => {
       concurrency: 1,
       jobTimeoutMs: 60_000,
     };
-    const result = await renderPdf(await pool.get(), snapshot, exportCacheKey(snapshot, 'test'), settings, () => {}, new AbortController().signal);
+    const result = await renderPdf(
+      await pool.get(),
+      snapshot,
+      exportCacheKey(snapshot, 'test'),
+      settings,
+      () => {},
+      new AbortController().signal,
+    );
     return { snapshot, ...result };
   };
 
-  it.each(readdirSync(samplesDir))('%s', async (name) => {
-    const { readFile } = await import('node:fs/promises');
-    const markdown = await readFile(join(samplesDir, name, 'document.md'), 'utf8');
-    const doc = await t.ctx.imports.importMarkdown(markdown, directoryResolver(join(samplesDir, name)));
+  it.each(readdirSync(samplesDir))(
+    '%s',
+    async (name) => {
+      const { readFile } = await import('node:fs/promises');
+      const markdown = await readFile(join(samplesDir, name, 'document.md'), 'utf8');
+      const doc = await t.ctx.imports.importMarkdown(
+        markdown,
+        directoryResolver(join(samplesDir, name)),
+      );
 
-    const first = await render(doc.id);
-    const second = await render(doc.id);
-    expect(Buffer.from(second.bytes).equals(Buffer.from(first.bytes))).toBe(true);
+      const first = await render(doc.id);
+      const second = await render(doc.id);
+      expect(Buffer.from(second.bytes).equals(Buffer.from(first.bytes))).toBe(true);
 
-    const report = await checkPdf(first.bytes);
-    expect(report.splitImages).toEqual([]);
-    expect(report.orphanedHeadings).toEqual([]);
-    expect(report.imageCount).toBe(Object.keys(first.snapshot.images).length);
-    expect(report.pages.reduce((n, p) => n + p.textLength, 0)).toBeGreaterThan(1500);
-    expect(report.pages.flatMap((p) => p.headings)).toContain(doc.title);
-  }, 60_000);
+      const report = await checkPdf(first.bytes);
+      expect(report.splitImages).toEqual([]);
+      expect(report.orphanedHeadings).toEqual([]);
+      expect(report.imageCount).toBe(Object.keys(first.snapshot.images).length);
+      expect(report.pages.reduce((n, p) => n + p.textLength, 0)).toBeGreaterThan(1500);
+      expect(report.pages.flatMap((p) => p.headings)).toContain(doc.title);
+    },
+    60_000,
+  );
 });

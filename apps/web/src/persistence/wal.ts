@@ -16,7 +16,9 @@ export function readWal(documentId: string): WalEntry | null {
     const raw = localStorage.getItem(key(documentId));
     if (!raw) return null;
     const entry = JSON.parse(raw) as WalEntry;
-    return typeof entry.markdown === 'string' && typeof entry.baseRevision === 'number' ? entry : null;
+    return typeof entry.markdown === 'string' && typeof entry.baseRevision === 'number'
+      ? entry
+      : null;
   } catch {
     return null;
   }

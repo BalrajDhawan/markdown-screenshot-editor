@@ -41,21 +41,35 @@ function UploadView({ node, editor }: ReactNodeViewProps) {
     );
   }
   return (
-    <NodeViewWrapper className={`doc-upload${state.status === 'error' ? ' is-error' : ''}`} contentEditable={false}>
+    <NodeViewWrapper
+      className={`doc-upload${state.status === 'error' ? ' is-error' : ''}`}
+      contentEditable={false}
+    >
       <Icon name={state.status === 'error' ? 'alert' : 'image'} />
       <div className="doc-upload-body">
         <div className="doc-upload-label">
-          {state.status === 'error' ? `Could not upload ${state.name}: ${state.message}` : `Uploading ${state.name}`}
+          {state.status === 'error'
+            ? `Could not upload ${state.name}: ${state.message}`
+            : `Uploading ${state.name}`}
         </div>
         {state.status === 'uploading' && (
-          <div className="doc-upload-bar" role="progressbar" aria-valuenow={Math.round(state.progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+          <div
+            className="doc-upload-bar"
+            role="progressbar"
+            aria-valuenow={Math.round(state.progress * 100)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
             <div style={{ width: `${Math.max(4, state.progress * 100)}%` }} />
           </div>
         )}
       </div>
       {state.status === 'error' && (
         <>
-          <button className="btn btn-sm btn-outline" onClick={() => void runUpload(editor, documentId, uploadId)}>
+          <button
+            className="btn btn-sm btn-outline"
+            onClick={() => void runUpload(editor, documentId, uploadId)}
+          >
             Retry
           </button>
           <button className="btn btn-sm btn-ghost" onClick={() => removeUpload(editor, uploadId)}>

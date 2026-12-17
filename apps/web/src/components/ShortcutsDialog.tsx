@@ -68,7 +68,13 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
 
   return createPortal(
     <div className="dialog-backdrop" onMouseDown={onClose}>
-      <div className="dialog dialog-wide" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" onMouseDown={(e) => e.stopPropagation()}>
+      <div
+        className="dialog dialog-wide"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="shortcuts-title"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         <div className="dialog-head">
           <h2 id="shortcuts-title">Keyboard shortcuts</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Close" autoFocus>

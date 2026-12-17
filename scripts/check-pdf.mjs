@@ -14,6 +14,8 @@ let failed = false;
 for (const file of files) {
   const report = await checkPdf(await readFile(file));
   failed ||= !report.ok;
-  console.log(json ? JSON.stringify({ file, ...report }, null, 2) : `\n${file}\n${formatReport(report)}`);
+  console.log(
+    json ? JSON.stringify({ file, ...report }, null, 2) : `\n${file}\n${formatReport(report)}`,
+  );
 }
 process.exit(failed ? 1 : 0);

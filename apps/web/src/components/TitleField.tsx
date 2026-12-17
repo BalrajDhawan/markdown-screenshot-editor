@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 
 /** Document title in the top bar; click to rename. */
-export function TitleField({ title, onRename }: { title: string; onRename: (title: string) => void }) {
+export function TitleField({
+  title,
+  onRename,
+}: {
+  title: string;
+  onRename: (title: string) => void;
+}) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(title);
   useEffect(() => setValue(title), [title]);

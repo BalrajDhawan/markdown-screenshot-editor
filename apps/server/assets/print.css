@@ -53,7 +53,9 @@ body {
   /* Ligatures and contextual alternates are emitted as ActualText spans, which
      some PDF viewers ignore when copying. Plain glyphs copy reliably everywhere. */
   font-variant-ligatures: none;
-  font-feature-settings: 'calt' 0, 'liga' 0;
+  font-feature-settings:
+    'calt' 0,
+    'liga' 0;
 }
 .doc > * + * {
   margin-top: 0.8em;

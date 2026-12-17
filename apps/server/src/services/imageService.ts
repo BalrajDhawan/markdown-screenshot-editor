@@ -69,11 +69,18 @@ export class ImageService {
   }
 
   /** `documentId` is the document the edit was made from (images can be shared by copies). */
-  saveEdit(id: string, edit: ImageEdit, baseEditRev: number, documentId: string | null): ImageRecord {
+  saveEdit(
+    id: string,
+    edit: ImageEdit,
+    baseEditRev: number,
+    documentId: string | null,
+  ): ImageRecord {
     const row = this.require(id);
     const sanitized = sanitizeEdit(edit, row);
     if (!this.repo.updateEdit(id, baseEditRev, JSON.stringify(sanitized), nowIso())) {
-      throw new AppError(409, 'conflict', 'This image was edited elsewhere.', { current: this.get(id) });
+      throw new AppError(409, 'conflict', 'This image was edited elsewhere.', {
+        current: this.get(id),
+      });
     }
     this.events.emit('image:edited', { imageId: id, documentId: documentId ?? row.document_id });
     return this.get(id);
@@ -88,7 +95,12 @@ export function parseEdit(json: string): ImageEdit {
 /** Clamp the crop into the image so stored edits are always renderable. */
 export function sanitizeEdit(edit: ImageEdit, size: { width: number; height: number }): ImageEdit {
   const crop = edit.crop ? clampRect(edit.crop, size) : null;
-  const isFull = crop && crop.x === 0 && crop.y === 0 && crop.width === size.width && crop.height === size.height;
+  const isFull =
+    crop &&
+    crop.x === 0 &&
+    crop.y === 0 &&
+    crop.width === size.width &&
+    crop.height === size.height;
   return { crop: isFull ? null : crop, annotations: edit.annotations };
 }
 

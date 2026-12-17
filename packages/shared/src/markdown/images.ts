@@ -17,7 +17,8 @@ export function imageIdFromSrc(src: string | null | undefined): string | null {
 function visitImages(root: Root, fn: (image: Image) => void): void {
   const walk = (node: { type: string; children?: unknown[] }) => {
     if (node.type === 'image') fn(node as Image);
-    for (const child of (node.children ?? []) as { type: string; children?: unknown[] }[]) walk(child);
+    for (const child of (node.children ?? []) as { type: string; children?: unknown[] }[])
+      walk(child);
   };
   walk(root);
 }
@@ -27,7 +28,11 @@ function visitImages(root: Root, fn: (image: Image) => void): void {
  * ids mentioned inside code also match). Cheap enough for request handlers.
  */
 export function scanImageIds(markdown: string): string[] {
-  return [...new Set(Array.from(markdown.matchAll(/\/api\/images\/(img_[A-Za-z0-9_-]{6,40})/g), (m) => m[1]!))];
+  return [
+    ...new Set(
+      Array.from(markdown.matchAll(/\/api\/images\/(img_[A-Za-z0-9_-]{6,40})/g), (m) => m[1]!),
+    ),
+  ];
 }
 
 /** Image record ids referenced by a markdown document, in document order, without duplicates. */

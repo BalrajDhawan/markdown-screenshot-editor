@@ -1,5 +1,13 @@
 import type { Annotation, BlurAnnotation, ImageEdit, TextAnnotation } from '../schemas.js';
-import { arrowGeometry, expandRect, TEXT_FIRST_BASELINE, TEXT_LINE_HEIGHT, visibleRect, type Rect, type Size } from './geometry.js';
+import {
+  arrowGeometry,
+  expandRect,
+  TEXT_FIRST_BASELINE,
+  TEXT_LINE_HEIGHT,
+  visibleRect,
+  type Rect,
+  type Size,
+} from './geometry.js';
 import { h, type SvgChild, type SvgElement } from './svgTree.js';
 
 /**
@@ -101,7 +109,13 @@ function imageElement(href: string, rect: Rect): SvgElement {
  * Live blur: a copy of the image, filtered inside a region expanded by 3 sigma
  * (so edges sample real neighbours), then clipped to the blur rectangle.
  */
-function liveBlur(blur: BlurAnnotation, href: string, image: Size, id: string, defs: SvgElement[]): SvgElement {
+function liveBlur(
+  blur: BlurAnnotation,
+  href: string,
+  image: Size,
+  id: string,
+  defs: SvgElement[],
+): SvgElement {
   const rect = { x: blur.x, y: blur.y, width: blur.width, height: blur.height };
   const region = expandRect(rect, blur.mode === 'blur' ? blur.strength * 3 : 0);
   const filterId = `${id}-f`;
@@ -117,7 +131,11 @@ function liveBlur(blur: BlurAnnotation, href: string, image: Size, id: string, d
   const filter =
     blur.mode === 'blur'
       ? h('filter', regionAttrs, [h('feGaussianBlur', { stdDeviation: blur.strength })])
-      : h('filter', { ...regionAttrs, primitiveUnits: 'userSpaceOnUse' }, pixelatePrimitives(rect, blur.strength));
+      : h(
+          'filter',
+          { ...regionAttrs, primitiveUnits: 'userSpaceOnUse' },
+          pixelatePrimitives(rect, blur.strength),
+        );
   defs.push(filter, h('clipPath', { id: clipId }, [h('rect', { ...rect })]));
   return h('g', { 'clip-path': `url(#${clipId})` }, [
     h('g', { filter: `url(#${filterId})` }, [imageElement(href, { x: 0, y: 0, ...image })]),
@@ -129,7 +147,13 @@ function pixelatePrimitives(rect: Rect, block: number): SvgElement[] {
   const size = Math.max(2, Math.round(block));
   const half = Math.floor(size / 2);
   return [
-    h('feFlood', { x: rect.x + half, y: rect.y + half, width: 1, height: 1, 'flood-color': '#000' }),
+    h('feFlood', {
+      x: rect.x + half,
+      y: rect.y + half,
+      width: 1,
+      height: 1,
+      'flood-color': '#000',
+    }),
     h('feComposite', { x: rect.x, y: rect.y, width: size, height: size }),
     h('feTile', { result: 'grid' }),
     h('feComposite', { in: 'SourceGraphic', in2: 'grid', operator: 'in' }),
@@ -212,7 +236,9 @@ function renderText(a: TextAnnotation): SvgElement {
       'xml:space': 'preserve',
     },
     lines.map((line, i) =>
-      h('tspan', { x: a.x, y: a.y + a.fontSize * (TEXT_FIRST_BASELINE + i * TEXT_LINE_HEIGHT) }, [line || ' ']),
+      h('tspan', { x: a.x, y: a.y + a.fontSize * (TEXT_FIRST_BASELINE + i * TEXT_LINE_HEIGHT) }, [
+        line || ' ',
+      ]),
     ),
   );
 }

@@ -56,7 +56,9 @@ export class DocumentService {
     const title = row.title_is_custom ? row.title : deriveTitle(markdown);
     const ok = this.repo.updateContent(id, baseRevision, { markdown, title, updatedAt: nowIso() });
     if (!ok) {
-      throw new AppError(409, 'conflict', 'This document was changed elsewhere.', { current: this.get(id) });
+      throw new AppError(409, 'conflict', 'This document was changed elsewhere.', {
+        current: this.get(id),
+      });
     }
     this.events.emit('document:saved', { documentId: id });
     return this.get(id);
@@ -120,7 +122,14 @@ function excerpt(markdown: string): string {
   const line = markdown
     .split('\n')
     .map((l) => l.trim())
-    .find((l) => l && !l.startsWith('#') && !l.startsWith('![') && !l.startsWith('```') && !/^[-*_]{3,}$/.test(l));
+    .find(
+      (l) =>
+        l &&
+        !l.startsWith('#') &&
+        !l.startsWith('![') &&
+        !l.startsWith('```') &&
+        !/^[-*_]{3,}$/.test(l),
+    );
   return (line ?? '')
     .replace(/[*_`>#]|!?\[([^\]]*)\]\([^)]*\)/g, (m, text: string | undefined) => text ?? '')
     .slice(0, 140);

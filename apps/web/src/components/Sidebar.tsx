@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DocumentSummary } from '@mse/shared';
 import { documentsApi } from '../api/documents';
-import { documentsStore, refreshDocuments, removeDocumentLocally, upsertDocument } from '../lib/documentsStore';
+import {
+  documentsStore,
+  refreshDocuments,
+  removeDocumentLocally,
+  upsertDocument,
+} from '../lib/documentsStore';
 import { documentPath, navigate } from '../lib/router';
 import { useStore } from '../lib/store';
 import { relativeTime } from '../lib/time';
@@ -44,7 +49,11 @@ export function Sidebar({ activeId, onCreate, onShowShortcuts }: SidebarProps) {
         <span className="brand-name">Pages</span>
       </div>
       <div className="sidebar-actions">
-        <button className="btn btn-primary sidebar-new" onClick={onCreate} title={`New document (${shortcut('Mod+Alt+N')})`}>
+        <button
+          className="btn btn-primary sidebar-new"
+          onClick={onCreate}
+          title={`New document (${shortcut('Mod+Alt+N')})`}
+        >
           <Icon name="plus" /> New document
         </button>
         <ImportButton />
@@ -66,9 +75,13 @@ export function Sidebar({ activeId, onCreate, onShowShortcuts }: SidebarProps) {
         {items === null && !error && <ListSkeleton />}
         {error && <p className="sidebar-empty">Could not load documents. {error}</p>}
         {items?.length === 0 && (
-          <p className="sidebar-empty">{query ? `No documents match “${query}”.` : 'No documents yet.'}</p>
+          <p className="sidebar-empty">
+            {query ? `No documents match “${query}”.` : 'No documents yet.'}
+          </p>
         )}
-        {items?.map((doc) => <DocumentRow key={doc.id} doc={doc} active={doc.id === activeId} />)}
+        {items?.map((doc) => (
+          <DocumentRow key={doc.id} doc={doc} active={doc.id === activeId} />
+        ))}
       </div>
       <footer className="sidebar-footer">
         <button className="btn btn-ghost btn-sm" onClick={onShowShortcuts}>
@@ -198,10 +211,20 @@ function DocumentRow({ doc, active }: { doc: DocumentSummary; active: boolean })
       )}
       {!renaming && (
         <div className="doc-row-actions">
-          <button className="icon-btn" title="Rename" aria-label={`Rename ${doc.title}`} onClick={() => setRenaming(true)}>
+          <button
+            className="icon-btn"
+            title="Rename"
+            aria-label={`Rename ${doc.title}`}
+            onClick={() => setRenaming(true)}
+          >
             <Icon name="pencil" size={14} />
           </button>
-          <button className="icon-btn" title="Delete" aria-label={`Delete ${doc.title}`} onClick={() => void remove()}>
+          <button
+            className="icon-btn"
+            title="Delete"
+            aria-label={`Delete ${doc.title}`}
+            onClick={() => void remove()}
+          >
             <Icon name="trash" size={14} />
           </button>
         </div>

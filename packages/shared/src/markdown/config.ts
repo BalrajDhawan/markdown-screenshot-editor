@@ -32,5 +32,8 @@ export function parseMarkdownToMdast(markdown: string): Root {
 }
 
 export function stringifyMdast(root: Root): string {
-  return unified().use(remarkGfm, gfmOptions).use(remarkStringify, stringifyOptions).stringify(root);
+  return unified()
+    .use(remarkGfm, gfmOptions)
+    .use(remarkStringify, stringifyOptions)
+    .stringify(root);
 }

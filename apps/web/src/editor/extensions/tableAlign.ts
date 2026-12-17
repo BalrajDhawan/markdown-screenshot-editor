@@ -5,7 +5,8 @@ const alignAttribute = {
   align: {
     default: null,
     parseHTML: (el: HTMLElement) => el.style.textAlign || el.getAttribute('align') || null,
-    renderHTML: (attrs: { align?: string | null }) => (attrs.align ? { style: `text-align: ${attrs.align}` } : {}),
+    renderHTML: (attrs: { align?: string | null }) =>
+      attrs.align ? { style: `text-align: ${attrs.align}` } : {},
   },
 };
 

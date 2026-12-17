@@ -15,7 +15,10 @@ const doc = (revision: number, markdown: string): DocumentDetail => ({
 });
 
 function response(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
 }
 
 describe('DocumentSync', () => {
@@ -71,7 +74,9 @@ describe('DocumentSync', () => {
   });
 
   it('surfaces a conflict on 409 and can keep the local version', async () => {
-    fetchMock.mockResolvedValueOnce(response(409, { error: 'conflict', current: doc(5, 'theirs\n') }));
+    fetchMock.mockResolvedValueOnce(
+      response(409, { error: 'conflict', current: doc(5, 'theirs\n') }),
+    );
     content = 'mine\n';
     sync.markDirty();
     await vi.advanceTimersByTimeAsync(1000);
@@ -100,7 +105,9 @@ describe('DocumentSync', () => {
   });
 
   it('can take the other version, returning the local text to preserve', async () => {
-    fetchMock.mockResolvedValueOnce(response(409, { error: 'conflict', current: doc(3, 'theirs\n') }));
+    fetchMock.mockResolvedValueOnce(
+      response(409, { error: 'conflict', current: doc(3, 'theirs\n') }),
+    );
     content = 'mine\n';
     sync.markDirty();
     await vi.advanceTimersByTimeAsync(1000);

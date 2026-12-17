@@ -7,7 +7,11 @@ export function SaveIndicator({ status }: { status: SaveStatus }) {
   switch (status.kind) {
     case 'saved':
       return (
-        <span className="save-indicator is-saved" title={`Saved ${absoluteTime(status.at)}`} role="status">
+        <span
+          className="save-indicator is-saved"
+          title={`Saved ${absoluteTime(status.at)}`}
+          role="status"
+        >
           <Icon name="check" size={14} /> Saved
         </span>
       );
@@ -20,7 +24,11 @@ export function SaveIndicator({ status }: { status: SaveStatus }) {
       );
     case 'offline':
       return (
-        <span className="save-indicator is-offline" role="status" title="Your changes are stored on this device and will sync when the server is reachable.">
+        <span
+          className="save-indicator is-offline"
+          role="status"
+          title="Your changes are stored on this device and will sync when the server is reachable."
+        >
           <Icon name="cloudOff" size={14} /> Offline, changes kept locally
         </span>
       );

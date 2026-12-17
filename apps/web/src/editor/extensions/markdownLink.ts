@@ -13,7 +13,11 @@ export const MarkdownLinkInput = Extension.create({
           const start = range.from + (full!.startsWith('[') ? 0 : 1);
           const linkMark = state.schema.marks.link;
           if (!linkMark) return;
-          state.tr.replaceWith(start, range.to, state.schema.text(label, [linkMark.create({ href })]));
+          state.tr.replaceWith(
+            start,
+            range.to,
+            state.schema.text(label, [linkMark.create({ href })]),
+          );
           state.tr.removeStoredMark(linkMark);
         },
       }),

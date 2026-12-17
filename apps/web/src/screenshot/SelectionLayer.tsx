@@ -40,7 +40,17 @@ export function SelectionLayer({ edit, tool, scale, selectedId, hoverId, onHover
   );
 }
 
-function HitTarget({ a, bounds, hitWidth, onHover }: { a: Annotation; bounds: Rect; hitWidth: number; onHover: (id: string | null) => void }) {
+function HitTarget({
+  a,
+  bounds,
+  hitWidth,
+  onHover,
+}: {
+  a: Annotation;
+  bounds: Rect;
+  hitWidth: number;
+  onHover: (id: string | null) => void;
+}) {
   const common = {
     'data-hit': a.id,
     onPointerEnter: () => onHover(a.id),
@@ -61,10 +71,27 @@ function HitTarget({ a, bounds, hitWidth, onHover }: { a: Annotation; bounds: Re
       />
     );
   }
-  return <rect {...common} x={bounds.x} y={bounds.y} width={bounds.width} height={bounds.height} fill="transparent" />;
+  return (
+    <rect
+      {...common}
+      x={bounds.x}
+      y={bounds.y}
+      width={bounds.width}
+      height={bounds.height}
+      fill="transparent"
+    />
+  );
 }
 
-function Outline({ rect, px, dashed }: { rect: Rect; px: (n: number) => number; dashed?: boolean }) {
+function Outline({
+  rect,
+  px,
+  dashed,
+}: {
+  rect: Rect;
+  px: (n: number) => number;
+  dashed?: boolean;
+}) {
   const pad = px(4);
   return (
     <rect
@@ -81,7 +108,19 @@ function Outline({ rect, px, dashed }: { rect: Rect; px: (n: number) => number; 
   );
 }
 
-function Handle({ x, y, px, handle, cursor }: { x: number; y: number; px: (n: number) => number; handle: string; cursor: string }) {
+function Handle({
+  x,
+  y,
+  px,
+  handle,
+  cursor,
+}: {
+  x: number;
+  y: number;
+  px: (n: number) => number;
+  handle: string;
+  cursor: string;
+}) {
   const size = px(10);
   return (
     <rect

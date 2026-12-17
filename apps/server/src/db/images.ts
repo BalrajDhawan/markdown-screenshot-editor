@@ -25,7 +25,8 @@ export class AssetRepository {
   constructor(private readonly db: Db) {}
 
   get(sha256: string): AssetRow | undefined {
-    return this.db.prepare('SELECT * FROM assets WHERE sha256 = ?').get(sha256) as AssetRow | undefined;
+    return this.db.prepare('SELECT * FROM assets WHERE sha256 = ?').get(sha256) as
+      AssetRow | undefined;
   }
 
   insertIfMissing(row: AssetRow): void {
@@ -74,7 +75,9 @@ export class ImageRepository {
   updateEdit(id: string, baseEditRev: number, editJson: string, updatedAt: string): boolean {
     return (
       this.db
-        .prepare('UPDATE images SET edit_json = ?, edit_rev = edit_rev + 1, updated_at = ? WHERE id = ? AND edit_rev = ?')
+        .prepare(
+          'UPDATE images SET edit_json = ?, edit_rev = edit_rev + 1, updated_at = ? WHERE id = ? AND edit_rev = ?',
+        )
         .run(editJson, updatedAt, id, baseEditRev).changes === 1
     );
   }
@@ -82,7 +85,9 @@ export class ImageRepository {
   /** Unconditional write, used by version restore. */
   forceEdit(id: string, editJson: string, updatedAt: string): void {
     this.db
-      .prepare('UPDATE images SET edit_json = ?, edit_rev = edit_rev + 1, updated_at = ? WHERE id = ?')
+      .prepare(
+        'UPDATE images SET edit_json = ?, edit_rev = edit_rev + 1, updated_at = ? WHERE id = ?',
+      )
       .run(editJson, updatedAt, id);
   }
 }

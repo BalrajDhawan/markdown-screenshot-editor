@@ -35,7 +35,15 @@ export function ToolPicker({ tool, onTool }: { tool: Tool; onTool: (t: Tool) => 
 }
 
 /** Style controls for the active tool, or for the selected annotation. */
-export function StyleControls({ kind, style, onStyle }: { kind: Annotation['type'] | 'none'; style: Style; onStyle: (s: Partial<Style>) => void }) {
+export function StyleControls({
+  kind,
+  style,
+  onStyle,
+}: {
+  kind: Annotation['type'] | 'none';
+  style: Style;
+  onStyle: (s: Partial<Style>) => void;
+}) {
   if (kind === 'none') return null;
   if (kind === 'blur') {
     return (
@@ -50,7 +58,10 @@ export function StyleControls({ kind, style, onStyle }: { kind: Annotation['type
         />
         <Segmented
           value={style.blur}
-          options={BLUR_STRENGTHS.map((_, i) => ({ value: i, label: ['Light', 'Medium', 'Strong'][i]! }))}
+          options={BLUR_STRENGTHS.map((_, i) => ({
+            value: i,
+            label: ['Light', 'Medium', 'Strong'][i]!,
+          }))}
           onChange={(blur) => onStyle({ blur })}
         />
       </div>
@@ -79,7 +90,13 @@ export function StyleControls({ kind, style, onStyle }: { kind: Annotation['type
             onChange={(font) => onStyle({ font })}
             label="Font size"
           />
-          <button className="icon-btn" aria-pressed={style.bold} aria-label="Bold" title="Bold" onClick={() => onStyle({ bold: !style.bold })}>
+          <button
+            className="icon-btn"
+            aria-pressed={style.bold}
+            aria-label="Bold"
+            title="Bold"
+            onClick={() => onStyle({ bold: !style.bold })}
+          >
             <Icon name="bold" />
           </button>
         </>
@@ -98,7 +115,15 @@ export function StyleControls({ kind, style, onStyle }: { kind: Annotation['type
 function StrokeSample({ index }: { index: number }) {
   return (
     <svg width="18" height="12" aria-label={['Thin', 'Medium', 'Thick'][index]}>
-      <line x1="2" y1="6" x2="16" y2="6" stroke="currentColor" strokeWidth={[1.5, 3, 5][index]} strokeLinecap="round" />
+      <line
+        x1="2"
+        y1="6"
+        x2="16"
+        y2="6"
+        stroke="currentColor"
+        strokeWidth={[1.5, 3, 5][index]}
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -117,7 +142,12 @@ function Segmented<T extends string | number>({
   return (
     <div className="segmented" role="radiogroup" aria-label={label}>
       {options.map((o) => (
-        <button key={String(o.value)} role="radio" aria-checked={o.value === value} onClick={() => onChange(o.value)}>
+        <button
+          key={String(o.value)}
+          role="radio"
+          aria-checked={o.value === value}
+          onClick={() => onChange(o.value)}
+        >
           {o.label}
         </button>
       ))}
@@ -142,13 +172,31 @@ export function HistoryControls({
 }) {
   return (
     <div className="shot-group">
-      <button className="icon-btn" disabled={!canUndo} onClick={onUndo} aria-label="Undo" title={`Undo (${shortcut('Mod+Z')})`}>
+      <button
+        className="icon-btn"
+        disabled={!canUndo}
+        onClick={onUndo}
+        aria-label="Undo"
+        title={`Undo (${shortcut('Mod+Z')})`}
+      >
         <Icon name="undo" />
       </button>
-      <button className="icon-btn" disabled={!canRedo} onClick={onRedo} aria-label="Redo" title={`Redo (${shortcut('Mod+Shift+Z')})`}>
+      <button
+        className="icon-btn"
+        disabled={!canRedo}
+        onClick={onRedo}
+        aria-label="Redo"
+        title={`Redo (${shortcut('Mod+Shift+Z')})`}
+      >
         <Icon name="redo" />
       </button>
-      <button className="icon-btn" disabled={!canDelete} onClick={onDelete} aria-label="Delete annotation" title="Delete (Backspace)">
+      <button
+        className="icon-btn"
+        disabled={!canDelete}
+        onClick={onDelete}
+        aria-label="Delete annotation"
+        title="Delete (Backspace)"
+      >
         <Icon name="trash" />
       </button>
     </div>

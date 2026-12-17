@@ -17,7 +17,15 @@ function toReact(node: SvgChild, key: number): ReactElement | string {
 }
 
 /** Renders a shared-renderer SVG tree as React elements (so React can diff it while editing). */
-export function SvgView({ tree, className, style }: { tree: SvgElement; className?: string; style?: React.CSSProperties }) {
+export function SvgView({
+  tree,
+  className,
+  style,
+}: {
+  tree: SvgElement;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   const element = toReact(tree, 0) as ReactElement<Record<string, unknown>>;
   return createElement('svg', { ...element.props, key: undefined, className, style });
 }

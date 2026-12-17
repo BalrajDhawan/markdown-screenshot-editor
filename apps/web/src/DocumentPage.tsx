@@ -17,7 +17,7 @@ import { versionsApi } from './api/versions';
 import { HistoryPanel } from './history/HistoryPanel';
 import { VersionPreview } from './history/VersionPreview';
 import { primeImageRecord } from './lib/imageStore';
-import type { Version } from '@mse/shared';
+import type { ImageRecord, Version } from '@mse/shared';
 import { shortcut } from './lib/platform';
 import { useStore } from './lib/store';
 import { DocumentSync } from './persistence/documentSync';
@@ -116,15 +116,25 @@ function LoadedDocument({
       }),
   );
   const status = useStore(sync.status);
-  const [editingImageId, setEditingImageId] = useState<string | null>(null);
-  const editingRecord = editingImageId ? getImageRecord(editingImageId) : null;
+  // The record is captured when the overlay opens, so cache refreshes can never unmount it mid-edit.
+  const [editingRecord, setEditingRecord] = useState<ImageRecord | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [previewVersion, setPreviewVersion] = useState<Version | null>(null);
   const [historyRefresh, setHistoryRefresh] = useState(0);
   const refreshHistory = useCallback(() => setHistoryRefresh((n) => n + 1), []);
   const openImageEditor = useCallback((imageId: string) => {
+    const record = getImageRecord(imageId);
+    if (!record) return;
+    // The document is read-only while the overlay is open: no keystroke can reach it.
     editorRef.current?.commands.blur();
-    setEditingImageId(imageId);
+    editorRef.current?.setEditable(false);
+    setEditingRecord(record);
+  }, []);
+
+  const closeImageEditor = useCallback(() => {
+    setEditingRecord(null);
+    editorRef.current?.setEditable(true);
+    editorRef.current?.commands.focus();
   }, []);
 
   useEffect(() => () => sync.destroy(), [sync]);
@@ -327,10 +337,7 @@ function LoadedDocument({
         <ScreenshotEditor
           record={editingRecord}
           documentId={doc.id}
-          onClose={() => {
-            setEditingImageId(null);
-            editorRef.current?.commands.focus();
-          }}
+          onClose={closeImageEditor}
           onSaved={refreshHistory}
         />
       )}

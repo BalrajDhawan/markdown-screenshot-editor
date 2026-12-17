@@ -15,7 +15,8 @@ export class DocumentRepository {
   constructor(private readonly db: Db) {}
 
   get(id: string, includeDeleted = false): DocumentRow | undefined {
-    const row = this.db.prepare('SELECT * FROM documents WHERE id = ?').get(id) as DocumentRow | undefined;
+    const row = this.db.prepare('SELECT * FROM documents WHERE id = ?').get(id) as
+      DocumentRow | undefined;
     return row && (includeDeleted || !row.deleted_at) ? row : undefined;
   }
 
@@ -36,7 +37,9 @@ export class DocumentRepository {
   }
 
   listAllIds(): string[] {
-    return (this.db.prepare('SELECT id FROM documents WHERE deleted_at IS NULL').all() as { id: string }[]).map((r) => r.id);
+    return (
+      this.db.prepare('SELECT id FROM documents WHERE deleted_at IS NULL').all() as { id: string }[]
+    ).map((r) => r.id);
   }
 
   insert(row: DocumentRow): void {
@@ -49,7 +52,11 @@ export class DocumentRepository {
   }
 
   /** Compare-and-swap on revision. Returns false if the stored revision moved on. */
-  updateContent(id: string, baseRevision: number, patch: { markdown: string; title: string; updatedAt: string }): boolean {
+  updateContent(
+    id: string,
+    baseRevision: number,
+    patch: { markdown: string; title: string; updatedAt: string },
+  ): boolean {
     const result = this.db
       .prepare(
         `UPDATE documents SET markdown = ?, title = ?, revision = revision + 1, updated_at = ?
@@ -60,9 +67,14 @@ export class DocumentRepository {
   }
 
   /** Unconditional write (version restore). Still bumps the revision so open editors notice. */
-  overwriteContent(id: string, patch: { markdown: string; title: string; updatedAt: string }): void {
+  overwriteContent(
+    id: string,
+    patch: { markdown: string; title: string; updatedAt: string },
+  ): void {
     this.db
-      .prepare('UPDATE documents SET markdown = ?, title = ?, revision = revision + 1, updated_at = ? WHERE id = ?')
+      .prepare(
+        'UPDATE documents SET markdown = ?, title = ?, revision = revision + 1, updated_at = ? WHERE id = ?',
+      )
       .run(patch.markdown, patch.title, patch.updatedAt, id);
   }
 
@@ -73,11 +85,16 @@ export class DocumentRepository {
   }
 
   setDeleted(id: string, deletedAt: string | null): boolean {
-    return this.db.prepare('UPDATE documents SET deleted_at = ? WHERE id = ?').run(deletedAt, id).changes === 1;
+    return (
+      this.db.prepare('UPDATE documents SET deleted_at = ? WHERE id = ?').run(deletedAt, id)
+        .changes === 1
+    );
   }
 
   purgeDeletedBefore(cutoffIso: string): number {
-    return this.db.prepare('DELETE FROM documents WHERE deleted_at IS NOT NULL AND deleted_at < ?').run(cutoffIso).changes;
+    return this.db
+      .prepare('DELETE FROM documents WHERE deleted_at IS NOT NULL AND deleted_at < ?')
+      .run(cutoffIso).changes;
   }
 
   count(): number {

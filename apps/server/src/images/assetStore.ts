@@ -31,7 +31,11 @@ export class AssetStore {
   ) {}
 
   pathFor(asset: Pick<AssetRow, 'sha256' | 'mime'>): string {
-    return join(this.dir, asset.sha256.slice(0, 2), `${asset.sha256}.${extensionForMime(asset.mime)}`);
+    return join(
+      this.dir,
+      asset.sha256.slice(0, 2),
+      `${asset.sha256}.${extensionForMime(asset.mime)}`,
+    );
   }
 
   get(sha256: string): AssetRow | undefined {
@@ -40,13 +44,23 @@ export class AssetStore {
 
   async put(input: Buffer): Promise<AssetRow> {
     const bytes = await normalizeOrientation(input);
-    const meta = await sharp(bytes, { limitInputPixels: MAX_PIXELS }).metadata().catch(() => null);
+    const meta = await sharp(bytes, { limitInputPixels: MAX_PIXELS })
+      .metadata()
+      .catch(() => null);
     const format = meta?.format ? FORMATS[meta.format] : undefined;
     if (!meta || !format || !meta.width || !meta.height) {
-      throw new AppError(415, 'unsupported_image', 'Unsupported image. Use PNG, JPEG, WebP or GIF.');
+      throw new AppError(
+        415,
+        'unsupported_image',
+        'Unsupported image. Use PNG, JPEG, WebP or GIF.',
+      );
     }
     if (meta.width > MAX_EDGE || meta.height > MAX_EDGE) {
-      throw new AppError(413, 'image_too_large', `Images can be at most ${MAX_EDGE}px on each side.`);
+      throw new AppError(
+        413,
+        'image_too_large',
+        `Images can be at most ${MAX_EDGE}px on each side.`,
+      );
     }
     const sha256 = createHash('sha256').update(bytes).digest('hex');
     const existing = this.repo.get(sha256);
@@ -74,7 +88,9 @@ export class AssetStore {
 
 /** Bake EXIF rotation into pixels so width/height and annotation coordinates are unambiguous. */
 async function normalizeOrientation(input: Buffer): Promise<Buffer> {
-  const meta = await sharp(input).metadata().catch(() => null);
+  const meta = await sharp(input)
+    .metadata()
+    .catch(() => null);
   if (!meta?.orientation || meta.orientation === 1) return input;
   return sharp(input).rotate().toBuffer();
 }

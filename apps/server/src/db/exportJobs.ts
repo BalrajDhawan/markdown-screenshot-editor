@@ -34,7 +34,8 @@ export class ExportJobRepository {
   }
 
   get(id: string): ExportJobRow | undefined {
-    return this.db.prepare('SELECT * FROM export_jobs WHERE id = ?').get(id) as ExportJobRow | undefined;
+    return this.db.prepare('SELECT * FROM export_jobs WHERE id = ?').get(id) as
+      ExportJobRow | undefined;
   }
 
   getMany(ids: readonly string[]): ExportJobRow[] {
@@ -46,26 +47,38 @@ export class ExportJobRepository {
 
   /** Oldest queued jobs first. */
   queued(): ExportJobRow[] {
-    return this.db.prepare(`SELECT * FROM export_jobs WHERE status = 'queued' ORDER BY created_at, rowid`).all() as ExportJobRow[];
+    return this.db
+      .prepare(`SELECT * FROM export_jobs WHERE status = 'queued' ORDER BY created_at, rowid`)
+      .all() as ExportJobRow[];
   }
 
   countActive(): number {
-    return (this.db.prepare(`SELECT COUNT(*) AS n FROM export_jobs WHERE status IN ('queued', 'running')`).get() as { n: number }).n;
+    return (
+      this.db
+        .prepare(`SELECT COUNT(*) AS n FROM export_jobs WHERE status IN ('queued', 'running')`)
+        .get() as { n: number }
+    ).n;
   }
 
   markRunning(id: string, startedAt: string): void {
     this.db
-      .prepare(`UPDATE export_jobs SET status = 'running', started_at = ?, attempts = attempts + 1, error = NULL WHERE id = ?`)
+      .prepare(
+        `UPDATE export_jobs SET status = 'running', started_at = ?, attempts = attempts + 1, error = NULL WHERE id = ?`,
+      )
       .run(startedAt, id);
   }
 
   setProgress(id: string, progress: number): void {
-    this.db.prepare(`UPDATE export_jobs SET progress = ? WHERE id = ? AND status = 'running'`).run(progress, id);
+    this.db
+      .prepare(`UPDATE export_jobs SET progress = ? WHERE id = ? AND status = 'running'`)
+      .run(progress, id);
   }
 
   markDone(id: string, finishedAt: string, fromCache: boolean): void {
     this.db
-      .prepare(`UPDATE export_jobs SET status = 'done', progress = 1, error = NULL, from_cache = ?, finished_at = ? WHERE id = ?`)
+      .prepare(
+        `UPDATE export_jobs SET status = 'done', progress = 1, error = NULL, from_cache = ?, finished_at = ? WHERE id = ?`,
+      )
       .run(fromCache ? 1 : 0, finishedAt, id);
   }
 
@@ -81,6 +94,8 @@ export class ExportJobRepository {
 
   /** After a restart nothing is running any more: put interrupted jobs back in the queue. */
   requeueInterrupted(): number {
-    return this.db.prepare(`UPDATE export_jobs SET status = 'queued', progress = 0 WHERE status = 'running'`).run().changes;
+    return this.db
+      .prepare(`UPDATE export_jobs SET status = 'queued', progress = 0 WHERE status = 'running'`)
+      .run().changes;
   }
 }

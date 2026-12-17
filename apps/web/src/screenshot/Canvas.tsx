@@ -1,4 +1,11 @@
-import { useLayoutEffect, useMemo, useRef, useState, type Dispatch, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import type { Annotation, ImageEdit, ImageRecord } from '@mse/shared';
 import { renderEditedImage, visibleRect, type Rect } from '@mse/shared/render';
 import { SvgView } from '../lib/SvgView';
@@ -54,8 +61,23 @@ interface Props {
 const newId = () => `a_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
 
 export function Canvas(props: Props) {
-  const { record, edit, tool, style, unit, scale, selectedId, editingTextId, dispatch, onSelect, onEditText } = props;
-  const image = useMemo(() => ({ width: record.width, height: record.height }), [record.width, record.height]);
+  const {
+    record,
+    edit,
+    tool,
+    style,
+    unit,
+    scale,
+    selectedId,
+    editingTextId,
+    dispatch,
+    onSelect,
+    onEditText,
+  } = props;
+  const image = useMemo(
+    () => ({ width: record.width, height: record.height }),
+    [record.width, record.height],
+  );
   const overlayRef = useRef<SVGSVGElement>(null);
   const baseRef = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
@@ -70,7 +92,9 @@ export function Canvas(props: Props) {
     () =>
       renderEditedImage({
         image,
-        edit: editingTextId ? { ...edit, annotations: edit.annotations.filter((a) => a.id !== editingTextId) } : edit,
+        edit: editingTextId
+          ? { ...edit, annotations: edit.annotations.filter((a) => a.id !== editingTextId) }
+          : edit,
         mode: 'live',
         href: record.assetUrl,
         idPrefix: `shot-${record.id}`,
@@ -86,7 +110,12 @@ export function Canvas(props: Props) {
     const next = new Map<string, Rect>();
     root.querySelectorAll<SVGGraphicsElement>('text[data-annotation]').forEach((el) => {
       const box = el.getBBox();
-      next.set(el.dataset.annotation!, { x: box.x, y: box.y, width: box.width, height: box.height });
+      next.set(el.dataset.annotation!, {
+        x: box.x,
+        y: box.y,
+        width: box.width,
+        height: box.height,
+      });
     });
     setTextBoxes(next);
   }, [tree]);
@@ -108,8 +137,10 @@ export function Canvas(props: Props) {
 
     if (cropping) {
       const crop = edit.crop ?? { x: 0, y: 0, ...image };
-      if (handle) start({ kind: 'crop-resize', handle: handle as BoxHandle, original: crop, base: edit }, e);
-      else if (target.getAttribute('data-crop') === 'inside') start({ kind: 'crop-move', origin: p, original: crop, base: edit }, e);
+      if (handle)
+        start({ kind: 'crop-resize', handle: handle as BoxHandle, original: crop, base: edit }, e);
+      else if (target.getAttribute('data-crop') === 'inside')
+        start({ kind: 'crop-move', origin: p, original: crop, base: edit }, e);
       else start({ kind: 'crop-draw', origin: p, base: edit }, e);
       return;
     }
@@ -120,7 +151,16 @@ export function Canvas(props: Props) {
         start({ kind: 'resize', id: selected.id, handle, original: selected, base: edit }, e);
       } else if (hitId) {
         onSelect(hitId);
-        start({ kind: 'move', id: hitId, origin: p, original: findAnnotation(edit, hitId)!, base: edit }, e);
+        start(
+          {
+            kind: 'move',
+            id: hitId,
+            origin: p,
+            original: findAnnotation(edit, hitId)!,
+            base: edit,
+          },
+          e,
+        );
       } else {
         onSelect(null);
       }
@@ -159,25 +199,41 @@ export function Canvas(props: Props) {
         break;
       }
       case 'resize':
-        dispatch({ type: 'preview', edit: replaceAnnotation(g.base, resizeAnnotation(g.original, g.handle, p)) });
+        dispatch({
+          type: 'preview',
+          edit: replaceAnnotation(g.base, resizeAnnotation(g.original, g.handle, p)),
+        });
         break;
       case 'draw': {
         const end = e.shiftKey ? constrain(g.tool, g.origin, p) : p;
-        dispatch({ type: 'preview', edit: addAnnotation(g.base, createShape(g.tool, g.id, g.origin, end, style, unit)) });
+        dispatch({
+          type: 'preview',
+          edit: addAnnotation(g.base, createShape(g.tool, g.id, g.origin, end, style, unit)),
+        });
         break;
       }
       case 'crop-move': {
-        const x = Math.min(Math.max(0, g.original.x + p.x - g.origin.x), image.width - g.original.width);
-        const y = Math.min(Math.max(0, g.original.y + p.y - g.origin.y), image.height - g.original.height);
+        const x = Math.min(
+          Math.max(0, g.original.x + p.x - g.origin.x),
+          image.width - g.original.width,
+        );
+        const y = Math.min(
+          Math.max(0, g.original.y + p.y - g.origin.y),
+          image.height - g.original.height,
+        );
         dispatch({ type: 'preview', edit: setCrop(g.base, { ...g.original, x, y }, image) });
         break;
       }
       case 'crop-resize':
-        dispatch({ type: 'preview', edit: setCrop(g.base, resizeBox(g.original, g.handle, p), image) });
+        dispatch({
+          type: 'preview',
+          edit: setCrop(g.base, resizeBox(g.original, g.handle, p), image),
+        });
         break;
       case 'crop-draw': {
         const rect = resizeBox({ ...g.origin, width: 0, height: 0 }, 'se', p);
-        if (rect.width > 4 && rect.height > 4) dispatch({ type: 'preview', edit: setCrop(g.base, rect, image) });
+        if (rect.width > 4 && rect.height > 4)
+          dispatch({ type: 'preview', edit: setCrop(g.base, rect, image) });
         break;
       }
     }
@@ -215,7 +271,13 @@ export function Canvas(props: Props) {
   const width = view.width * scale;
   const height = view.height * scale;
   const editingText = editingTextId ? findAnnotation(edit, editingTextId) : undefined;
-  const cursor = cropping ? 'crosshair' : tool === 'select' ? 'default' : tool === 'text' ? 'text' : 'crosshair';
+  const cursor = cropping
+    ? 'crosshair'
+    : tool === 'select'
+      ? 'default'
+      : tool === 'text'
+        ? 'text'
+        : 'crosshair';
 
   return (
     <div className="shot-canvas" style={{ width, height }}>
@@ -256,7 +318,9 @@ export function Canvas(props: Props) {
           annotation={editingText}
           view={view}
           scale={scale}
-          onChange={(text) => dispatch({ type: 'preview', edit: replaceAnnotation(edit, { ...editingText, text }) })}
+          onChange={(text) =>
+            dispatch({ type: 'preview', edit: replaceAnnotation(edit, { ...editingText, text }) })
+          }
           onDone={(text) => props.onFinishText(editingText.id, text)}
         />
       )}

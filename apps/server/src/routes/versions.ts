@@ -24,7 +24,12 @@ export function versionRoutes(app: FastifyInstance, ctx: AppContext): void {
     const { id } = parseWith(DocParams, req.params);
     const { label, markdown } = parseWith(CreateVersionSchema, req.body ?? {});
     reply.code(201);
-    return ctx.versions.capture(id, markdown === undefined ? 'manual' : 'conflict', label, markdown);
+    return ctx.versions.capture(
+      id,
+      markdown === undefined ? 'manual' : 'conflict',
+      label,
+      markdown,
+    );
   });
 
   app.post('/api/versions/:id/restore', async (req) => {
@@ -39,20 +44,43 @@ export function versionRoutes(app: FastifyInstance, ctx: AppContext): void {
     const images: Record<string, SnapshotImage> = {};
     for (const [imageId, image] of Object.entries(ctx.versions.imagesOf(row))) {
       const asset = ctx.assets.get(image.assetSha);
-      if (asset) images[imageId] = { assetSha: asset.sha256, mime: asset.mime, width: asset.width, height: asset.height, edit: image.edit };
+      if (asset)
+        images[imageId] = {
+          assetSha: asset.sha256,
+          mime: asset.mime,
+          width: asset.width,
+          height: asset.height,
+          edit: image.edit,
+        };
     }
     const { html } = buildPrintHtml(
-      { documentId: row.document_id, title: row.title, revision: 0, updatedAt: row.created_at, markdown: row.markdown, images },
-      { mode: 'preview', imageUrl: (_id, image) => `/api/assets/${image.assetSha}`, stylesheetUrl: '/api/print.css' },
+      {
+        documentId: row.document_id,
+        title: row.title,
+        revision: 0,
+        updatedAt: row.created_at,
+        markdown: row.markdown,
+        images,
+      },
+      {
+        mode: 'preview',
+        imageUrl: (_id, image) => `/api/assets/${image.assetSha}`,
+        stylesheetUrl: '/api/print.css',
+      },
     );
     reply.header('Cache-Control', 'private, max-age=3600');
-    reply.header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'none'");
+    reply.header(
+      'Content-Security-Policy',
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'none'",
+    );
     return reply.type('text/html; charset=utf-8').send(html);
   });
 
   app.get('/api/print.css', async (_req, reply) => {
     reply.header('Cache-Control', 'no-cache');
-    return reply.type('text/css').send(await printStylesheet(ctx.config.printCssPath, '/api/fonts/'));
+    return reply
+      .type('text/css')
+      .send(await printStylesheet(ctx.config.printCssPath, '/api/fonts/'));
   });
 
   app.get('/api/fonts/:file', async (req, reply) => {

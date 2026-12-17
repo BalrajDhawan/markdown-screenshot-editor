@@ -23,7 +23,10 @@ export const FIGURE_MAX_HEIGHT_MM = CONTENT_HEIGHT_MM - 40;
 const MM_PER_CSS_PX = 25.4 / 96;
 
 /** Display size for a figure: fit the content box, never upscale beyond natural CSS size. */
-export function figureSizeMm(pixelWidth: number, pixelHeight: number): { width: number; height: number } {
+export function figureSizeMm(
+  pixelWidth: number,
+  pixelHeight: number,
+): { width: number; height: number } {
   const naturalWidth = pixelWidth * MM_PER_CSS_PX;
   let width = Math.min(CONTENT_WIDTH_MM, naturalWidth);
   let height = (width * pixelHeight) / pixelWidth;

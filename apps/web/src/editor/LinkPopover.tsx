@@ -15,7 +15,10 @@ export function LinkPopover({ editor, onClose }: Props) {
     const { from, to } = editor.state.selection;
     const start = editor.view.coordsAtPos(from);
     const end = editor.view.coordsAtPos(to);
-    return { left: Math.min(start.left, window.innerWidth - 380), top: Math.max(start.bottom, end.bottom) + 8 };
+    return {
+      left: Math.min(start.left, window.innerWidth - 380),
+      top: Math.max(start.bottom, end.bottom) + 8,
+    };
   });
 
   useEffect(() => inputRef.current?.focus(), []);
@@ -27,7 +30,15 @@ export function LinkPopover({ editor, onClose }: Props) {
     else {
       const normalized = /^([a-z][a-z0-9+.-]*:|\/|#)/i.test(value) ? value : `https://${value}`;
       if (editor.state.selection.empty && !editor.isActive('link')) {
-        editor.chain().focus().insertContent({ type: 'text', text: value, marks: [{ type: 'link', attrs: { href: normalized } }] }).run();
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: 'text',
+            text: value,
+            marks: [{ type: 'link', attrs: { href: normalized } }],
+          })
+          .run();
       } else {
         chain.setLink({ href: normalized }).run();
       }
@@ -36,7 +47,12 @@ export function LinkPopover({ editor, onClose }: Props) {
   };
 
   return (
-    <div className="link-popover" style={{ left: pos.left, top: pos.top }} role="dialog" aria-label="Edit link">
+    <div
+      className="link-popover"
+      style={{ left: pos.left, top: pos.top }}
+      role="dialog"
+      aria-label="Edit link"
+    >
       <input
         ref={inputRef}
         className="input"
@@ -56,7 +72,11 @@ export function LinkPopover({ editor, onClose }: Props) {
         }}
         onBlur={onClose}
       />
-      <button className="btn btn-sm btn-primary" onMouseDown={(e) => e.preventDefault()} onClick={apply}>
+      <button
+        className="btn btn-sm btn-primary"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={apply}
+      >
         {href.trim() ? 'Apply' : 'Remove'}
       </button>
     </div>

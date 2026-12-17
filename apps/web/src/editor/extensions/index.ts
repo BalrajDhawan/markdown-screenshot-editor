@@ -17,6 +17,7 @@ import { MarkdownLinkInput } from './markdownLink';
 import { MarkdownPaste } from './markdownPaste';
 import { SlashCommand } from './slashCommand';
 import { AlignedTableCell, AlignedTableHeader } from './tableAlign';
+import { TaskShortcut } from './taskShortcut';
 
 export interface ExtensionOptions {
   documentId: string;
@@ -57,13 +58,15 @@ export function createExtensions({ documentId, onOpenLink }: ExtensionOptions): 
       includeChildren: false,
       placeholder: ({ node, editor }) => {
         if (node.type.name === 'heading') return `Heading ${node.attrs.level}`;
-        if (editor.state.doc.childCount <= 1) return 'Start writing, or type / for blocks. Markdown works as you type.';
+        if (editor.state.doc.childCount <= 1)
+          return 'Start writing, or type / for blocks. Markdown works as you type.';
         return 'Type / for blocks';
       },
     }),
     ImageNode,
     UploadNode,
     MarkdownLinkInput,
+    TaskShortcut,
     MarkdownPaste,
     LinkShortcut.configure({ onOpen: onOpenLink }),
     FileDrop.configure({ documentId }),

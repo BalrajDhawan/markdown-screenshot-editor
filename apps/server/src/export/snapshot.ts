@@ -42,9 +42,22 @@ export function captureSnapshot(ctx: AppContext, documentId: string): ExportSnap
   for (const id of ids) {
     const row = ctx.images.find(id);
     if (!row) continue;
-    images[id] = { assetSha: row.asset_sha256, mime: row.mime, width: row.width, height: row.height, edit: parseEdit(row.edit_json) };
+    images[id] = {
+      assetSha: row.asset_sha256,
+      mime: row.mime,
+      width: row.width,
+      height: row.height,
+      edit: parseEdit(row.edit_json),
+    };
   }
-  return { documentId, title: doc.title, revision: doc.revision, updatedAt: doc.updated_at, markdown, images };
+  return {
+    documentId,
+    title: doc.title,
+    revision: doc.revision,
+    updatedAt: doc.updated_at,
+    markdown,
+    images,
+  };
 }
 
 /**
@@ -53,7 +66,9 @@ export function captureSnapshot(ctx: AppContext, documentId: string): ExportSnap
  * excluded (a duplicated placement renders the same); revision/time are excluded.
  */
 export function exportCacheKey(snapshot: ExportSnapshot, pipelineFingerprint: string): string {
-  const images = Object.entries(snapshot.images).map(([id, img]) => [id, img.assetSha, img.edit] as const);
+  const images = Object.entries(snapshot.images).map(
+    ([id, img]) => [id, img.assetSha, img.edit] as const,
+  );
   return createHash('sha256')
     .update(
       stableStringify({
@@ -69,7 +84,13 @@ export function exportCacheKey(snapshot: ExportSnapshot, pipelineFingerprint: st
 /** Identifies everything about the pipeline that affects output, besides the content. */
 export function pipelineFingerprint(printCssPath: string): string {
   return createHash('sha256')
-    .update(stableStringify({ v: EXPORT_PIPELINE_VERSION, renderer: RENDERER_VERSION, fonts: FONT_FACES }))
+    .update(
+      stableStringify({
+        v: EXPORT_PIPELINE_VERSION,
+        renderer: RENDERER_VERSION,
+        fonts: FONT_FACES,
+      }),
+    )
     .update(readFileSync(printCssPath))
     .digest('hex')
     .slice(0, 16);

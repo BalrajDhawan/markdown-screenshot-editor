@@ -12,21 +12,31 @@ const DocumentRef = z.object({ documentId: z.string().max(64).nullish() });
 
 export function imageRoutes(app: FastifyInstance, ctx: AppContext): void {
   app.post('/api/images', async (req, reply) => {
-    if (!req.isMultipart()) throw new AppError(415, 'unsupported_media_type', 'Expected a multipart upload.');
+    if (!req.isMultipart())
+      throw new AppError(415, 'unsupported_media_type', 'Expected a multipart upload.');
     const file = await req.file();
     if (!file) throw new AppError(400, 'bad_request', 'No file in upload.');
     const bytes = await file.toBuffer().catch((err: unknown) => {
       if (err instanceof Error && err.message.includes('limit')) {
-        throw new AppError(413, 'file_too_large', `Images can be at most ${ctx.config.maxUploadBytes / 1024 / 1024} MB.`);
+        throw new AppError(
+          413,
+          'file_too_large',
+          `Images can be at most ${ctx.config.maxUploadBytes / 1024 / 1024} MB.`,
+        );
       }
       throw err;
     });
     if (file.file.truncated) {
-      throw new AppError(413, 'file_too_large', `Images can be at most ${ctx.config.maxUploadBytes / 1024 / 1024} MB.`);
+      throw new AppError(
+        413,
+        'file_too_large',
+        `Images can be at most ${ctx.config.maxUploadBytes / 1024 / 1024} MB.`,
+      );
     }
-    const documentId = typeof file.fields.documentId === 'object' && 'value' in file.fields.documentId
-      ? String(file.fields.documentId.value)
-      : null;
+    const documentId =
+      typeof file.fields.documentId === 'object' && 'value' in file.fields.documentId
+        ? String(file.fields.documentId.value)
+        : null;
     reply.code(201);
     return ctx.images.createFromBytes(bytes, documentId);
   });

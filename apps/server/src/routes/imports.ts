@@ -12,23 +12,30 @@ const MAX_FILES = 60;
  */
 export function importRoutes(app: FastifyInstance, ctx: AppContext): void {
   app.post('/api/import', async (req, reply) => {
-    if (!req.isMultipart()) throw new AppError(415, 'unsupported_media_type', 'Expected a multipart upload.');
+    if (!req.isMultipart())
+      throw new AppError(415, 'unsupported_media_type', 'Expected a multipart upload.');
     let markdown: string | null = null;
     const files = new Map<string, Buffer>();
     let count = 0;
-    for await (const part of req.files({ limits: { files: MAX_FILES, fileSize: ctx.config.maxUploadBytes } })) {
-      if (++count > MAX_FILES) throw new AppError(413, 'too_many_files', `Import at most ${MAX_FILES} files at once.`);
+    for await (const part of req.files({
+      limits: { files: MAX_FILES, fileSize: ctx.config.maxUploadBytes },
+    })) {
+      if (++count > MAX_FILES)
+        throw new AppError(413, 'too_many_files', `Import at most ${MAX_FILES} files at once.`);
       const bytes = await part.toBuffer();
-      if (part.file.truncated) throw new AppError(413, 'file_too_large', `“${part.filename}” is too large.`);
+      if (part.file.truncated)
+        throw new AppError(413, 'file_too_large', `“${part.filename}” is too large.`);
       const name = normalize(part.filename);
       if (/\.(md|markdown)$/i.test(name)) {
-        if (markdown !== null) throw new AppError(400, 'bad_request', 'Import one markdown file at a time.');
+        if (markdown !== null)
+          throw new AppError(400, 'bad_request', 'Import one markdown file at a time.');
         markdown = bytes.toString('utf8');
       } else {
         files.set(name, bytes);
       }
     }
-    if (markdown === null) throw new AppError(400, 'bad_request', 'Choose a .md file (and the images it uses).');
+    if (markdown === null)
+      throw new AppError(400, 'bad_request', 'Choose a .md file (and the images it uses).');
 
     const doc = await ctx.imports.importMarkdown(markdown, async (relativePath) => {
       const path = normalize(relativePath);

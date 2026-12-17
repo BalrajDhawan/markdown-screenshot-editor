@@ -54,6 +54,8 @@ describe('markdown round-trip: constructs', () => {
   });
 
   it('splits images out of paragraphs as blocks', () => {
-    expect(docToMarkdown(markdownToDoc('before ![a](/x.png) after\n'))).toBe('before\n\n![a](/x.png)\n\nafter\n');
+    expect(docToMarkdown(markdownToDoc('before ![a](/x.png) after\n'))).toBe(
+      'before\n\n![a](/x.png)\n\nafter\n',
+    );
   });
 });

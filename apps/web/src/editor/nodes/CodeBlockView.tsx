@@ -24,7 +24,10 @@ export function CodeBlockView({ node, updateAttributes, editor }: ReactNodeViewP
         </select>
       </div>
       <pre>
-        <NodeViewContent<'code'> as="code" className={language ? `language-${language}` : undefined} />
+        <NodeViewContent<'code'>
+          as="code"
+          className={language ? `language-${language}` : undefined}
+        />
       </pre>
     </NodeViewWrapper>
   );

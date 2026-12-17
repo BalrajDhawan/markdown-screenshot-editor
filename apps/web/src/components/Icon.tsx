@@ -34,7 +34,8 @@ const paths = {
   h3: 'M3 5v10M9 5v10M3 10h6M12.5 6.5h3.5l-2 3a2.2 2.2 0 1 1-1.5 4',
   bold: 'M6 4h5a3 3 0 0 1 0 6H6zM6 10h6a3 3 0 0 1 0 6H6z',
   italic: 'M12 4H8.5M11.5 16H8M11 4 9 16',
-  strike: 'M4 10h12M13 6.5C12.5 5 11.3 4.5 10 4.5 8 4.5 7 5.6 7 7M7 13.5c.5 1.5 1.7 2 3 2 2 0 3-1 3-2.5',
+  strike:
+    'M4 10h12M13 6.5C12.5 5 11.3 4.5 10 4.5 8 4.5 7 5.6 7 7M7 13.5c.5 1.5 1.7 2 3 2 2 0 3-1 3-2.5',
   link: 'M8.5 11.5l3-3M9 6l1.5-1.5a3 3 0 0 1 4.2 4.2L13 10.5M11 14l-1.5 1.5a3 3 0 0 1-4.2-4.2L7 9.5',
   more: 'M5 10h.01M10 10h.01M15 10h.01',
   sidebar: 'M3 4h14v12H3zM8 4v12',
@@ -57,7 +58,11 @@ const paths = {
 
 export type IconName = keyof typeof paths;
 
-export function Icon({ name, size = 16, ...rest }: { name: IconName; size?: number } & SVGProps<SVGSVGElement>) {
+export function Icon({
+  name,
+  size = 16,
+  ...rest
+}: { name: IconName; size?: number } & SVGProps<SVGSVGElement>) {
   return (
     <svg
       width={size}

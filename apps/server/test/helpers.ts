@@ -9,7 +9,10 @@ import { exportRoutes } from '../src/routes/exports.js';
 import { importRoutes } from '../src/routes/imports.js';
 import { versionRoutes } from '../src/routes/versions.js';
 
-export async function createTestApp(overrides: Partial<AppConfig> = {}, contextOverrides: ContextOverrides = {}) {
+export async function createTestApp(
+  overrides: Partial<AppConfig> = {},
+  contextOverrides: ContextOverrides = {},
+) {
   const dataDir = mkdtempSync(join(tmpdir(), 'mse-test-'));
   const config = { ...loadConfig(), dataDir, seedSamples: false, ...overrides };
   const ctx: AppContext = createContext(config, contextOverrides);
@@ -26,14 +29,21 @@ export async function createTestApp(overrides: Partial<AppConfig> = {}, contextO
 }
 
 export function pngBytes(width: number, height: number, color = '#4C5D44'): Promise<Buffer> {
-  return sharp({ create: { width, height, channels: 3, background: color } }).png().toBuffer();
+  return sharp({ create: { width, height, channels: 3, background: color } })
+    .png()
+    .toBuffer();
 }
 
-export function multipart(fields: Record<string, string>, file: { name: string; type: string; data: Buffer }) {
+export function multipart(
+  fields: Record<string, string>,
+  file: { name: string; type: string; data: Buffer },
+) {
   const boundary = '----mse-test-boundary';
   const parts: Buffer[] = [];
   for (const [k, v] of Object.entries(fields)) {
-    parts.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`));
+    parts.push(
+      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`),
+    );
   }
   parts.push(
     Buffer.from(
@@ -42,5 +52,8 @@ export function multipart(fields: Record<string, string>, file: { name: string; 
     file.data,
     Buffer.from(`\r\n--${boundary}--\r\n`),
   );
-  return { payload: Buffer.concat(parts), headers: { 'content-type': `multipart/form-data; boundary=${boundary}` } };
+  return {
+    payload: Buffer.concat(parts),
+    headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+  };
 }

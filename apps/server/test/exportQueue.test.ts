@@ -43,7 +43,15 @@ describe('export queue', () => {
   beforeEach(async () => {
     backend = new FakeBackend();
     t = await createTestApp(
-      { export: { concurrency: 2, jobTimeoutMs: 1000, maxQueued: 5, rateBurst: 100, rateRefillPerSec: 10 } },
+      {
+        export: {
+          concurrency: 2,
+          jobTimeoutMs: 1000,
+          maxQueued: 5,
+          rateBurst: 100,
+          rateRefillPerSec: 10,
+        },
+      },
       { renderBackend: backend },
     );
     t.ctx.start();
@@ -51,12 +59,19 @@ describe('export queue', () => {
   afterEach(async () => t.close());
 
   async function newDoc(markdown: string) {
-    return (await t.app.inject({ method: 'POST', url: '/api/documents', payload: { markdown } })).json();
+    return (
+      await t.app.inject({ method: 'POST', url: '/api/documents', payload: { markdown } })
+    ).json();
   }
   async function exportDoc(id: string, client = 'client-a') {
-    return t.app.inject({ method: 'POST', url: `/api/documents/${id}/exports`, headers: { 'x-client-id': client } });
+    return t.app.inject({
+      method: 'POST',
+      url: `/api/documents/${id}/exports`,
+      headers: { 'x-client-id': client },
+    });
   }
-  const job = async (id: string) => (await t.app.inject({ method: 'GET', url: `/api/exports/${id}` })).json();
+  const job = async (id: string) =>
+    (await t.app.inject({ method: 'GET', url: `/api/exports/${id}` })).json();
 
   it('runs a job to completion and serves the PDF with a safe filename', async () => {
     const doc = await newDoc('# Quarterly: plan/review\n');
@@ -65,7 +80,11 @@ describe('export queue', () => {
     expect(res.json().status).toBe('running');
     backend.finish(backend.requests[0]!);
     const done = await job(res.json().id);
-    expect(done).toMatchObject({ status: 'done', progress: 1, downloadUrl: `/api/exports/${done.id}/download` });
+    expect(done).toMatchObject({
+      status: 'done',
+      progress: 1,
+      downloadUrl: `/api/exports/${done.id}/download`,
+    });
     const pdf = await t.app.inject({ method: 'GET', url: done.downloadUrl });
     expect(pdf.headers['content-type']).toBe('application/pdf');
     expect(pdf.headers['content-disposition']).toContain('filename="Quarterly- plan-review.pdf"');
@@ -74,7 +93,11 @@ describe('export queue', () => {
   it('snapshots the document at trigger time', async () => {
     const doc = await newDoc('before\n');
     await exportDoc(doc.id);
-    await t.app.inject({ method: 'PUT', url: `/api/documents/${doc.id}`, payload: { markdown: 'after\n', baseRevision: 1 } });
+    await t.app.inject({
+      method: 'PUT',
+      url: `/api/documents/${doc.id}`,
+      payload: { markdown: 'after\n', baseRevision: 1 },
+    });
     expect(backend.requests[0]!.snapshot.markdown).toBe('before\n');
   });
 
@@ -96,7 +119,7 @@ describe('export queue', () => {
     const jobs = [];
     for (const d of docs) jobs.push((await exportDoc(d.id)).json());
     expect(backend.requests).toHaveLength(2);
-    expect((await job(jobs[2].id))).toMatchObject({ status: 'queued', queuePosition: 1 });
+    expect(await job(jobs[2].id)).toMatchObject({ status: 'queued', queuePosition: 1 });
     backend.finish(backend.requests[0]!);
     expect(backend.requests).toHaveLength(3);
     expect(backend.requests[2]!.jobId).toBe(jobs[2].id);
@@ -137,7 +160,10 @@ describe('export queue', () => {
     const { rmSync } = await import('node:fs');
     rmSync(backend.requests[0]!.outputPath);
     expect(existsSync(backend.requests[0]!.outputPath)).toBe(false);
-    expect((await t.app.inject({ method: 'GET', url: `/api/exports/${created.id}/download` })).statusCode).toBe(410);
+    expect(
+      (await t.app.inject({ method: 'GET', url: `/api/exports/${created.id}/download` }))
+        .statusCode,
+    ).toBe(410);
   });
 });
 
@@ -148,11 +174,21 @@ describe('export cache key', () => {
     revision: 3,
     updatedAt: '2026-01-01T00:00:00.000Z',
     markdown: '# T\n',
-    images: { img_aaaaaaaa: { assetSha: 'x', mime: 'image/png', width: 10, height: 10, edit: { crop: null, annotations: [] } } },
+    images: {
+      img_aaaaaaaa: {
+        assetSha: 'x',
+        mime: 'image/png',
+        width: 10,
+        height: 10,
+        edit: { crop: null, annotations: [] },
+      },
+    },
   };
   it('ignores revision and timestamps but not content, edits or pipeline', () => {
     const key = exportCacheKey(base, 'p1');
-    expect(exportCacheKey({ ...base, revision: 9, updatedAt: '2027-01-01T00:00:00.000Z' }, 'p1')).toBe(key);
+    expect(
+      exportCacheKey({ ...base, revision: 9, updatedAt: '2027-01-01T00:00:00.000Z' }, 'p1'),
+    ).toBe(key);
     expect(exportCacheKey({ ...base, markdown: '# T!\n' }, 'p1')).not.toBe(key);
     const edited = structuredClone(base);
     edited.images.img_aaaaaaaa!.edit.crop = { x: 0, y: 0, width: 5, height: 5 };
@@ -174,7 +210,9 @@ describe('rate limiter', () => {
 
 describe('download filename', () => {
   it('strips characters that are unsafe in filenames and keeps unicode in filename*', () => {
-    expect(contentDisposition('Q3: "plan" / review')).toContain('filename="Q3- -plan- - review.pdf"');
+    expect(contentDisposition('Q3: "plan" / review')).toContain(
+      'filename="Q3- -plan- - review.pdf"',
+    );
     expect(contentDisposition('Résumé')).toContain("filename*=UTF-8''R%C3%A9sum%C3%A9.pdf");
     expect(contentDisposition('   ')).toContain('filename="document.pdf"');
   });

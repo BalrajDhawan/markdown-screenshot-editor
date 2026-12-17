@@ -84,7 +84,8 @@ export const BLOCK_COMMANDS: BlockCommand[] = [
     hint: '3 × 3',
     icon: 'table',
     keywords: ['grid', 'columns'],
-    run: (e, r) => e.chain().focus().deleteRange(r).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+    run: (e, r) =>
+      e.chain().focus().deleteRange(r).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
   },
   {
     id: 'image',

@@ -10,7 +10,8 @@ export function HomePage({ onCreate }: { onCreate: () => void }) {
   const { items, query } = useStore(documentsStore);
 
   useEffect(() => {
-    if (!query && items && items.length > 0) navigate(documentPath(items[0]!.id), { replace: true });
+    if (!query && items && items.length > 0)
+      navigate(documentPath(items[0]!.id), { replace: true });
   }, [items, query]);
 
   if (!items || (items.length > 0 && !query)) return null;
@@ -18,10 +19,12 @@ export function HomePage({ onCreate }: { onCreate: () => void }) {
     <div className="empty-state">
       <h1>Write something worth sharing.</h1>
       <p>
-        Documents are written in markdown, screenshots are annotated in place, and every page exports to a clean PDF.
+        Documents are written in markdown, screenshots are annotated in place, and every page
+        exports to a clean PDF.
       </p>
       <button className="btn btn-primary" onClick={onCreate}>
-        <Icon name="plus" /> New document <span className="kbd kbd-on-dark">{shortcut('Mod+Alt+N')}</span>
+        <Icon name="plus" /> New document{' '}
+        <span className="kbd kbd-on-dark">{shortcut('Mod+Alt+N')}</span>
       </button>
     </div>
   );

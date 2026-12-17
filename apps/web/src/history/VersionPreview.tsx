@@ -24,13 +24,18 @@ export function VersionPreview({ version, onRestore, onClose }: Props) {
       <div className="version-preview-bar">
         <Icon name="eye" />
         <span>
-          <strong>{versionTitle(version)}</strong> · {absoluteTime(version.createdAt)} · read-only preview
+          <strong>{versionTitle(version)}</strong> · {absoluteTime(version.createdAt)} · read-only
+          preview
         </span>
         <div className="topbar-spacer" />
         <button className="btn btn-outline btn-sm" onClick={onClose}>
           Back to editing
         </button>
-        <button className="btn btn-primary btn-sm" disabled={restoring} onClick={() => setConfirming(true)}>
+        <button
+          className="btn btn-primary btn-sm"
+          disabled={restoring}
+          onClick={() => setConfirming(true)}
+        >
           <Icon name="restore" size={14} /> {restoring ? 'Restoring…' : 'Restore this version'}
         </button>
       </div>

@@ -26,7 +26,8 @@ export interface SyncOptions {
 
 const CHECK_THROTTLE_MS = 200;
 const MAX_RETRY_MS = 30_000;
-const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('mse-documents') : null;
+const channel =
+  typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('mse-documents') : null;
 
 /**
  * Autosave for one open document.
@@ -81,7 +82,11 @@ export class DocumentSync {
     if (this.destroyed) return;
     const markdown = this.options.getMarkdown();
     if (markdown === this.savedMarkdown) return;
-    writeWal(this.options.documentId, { markdown, baseRevision: this.revision, savedAt: Date.now() });
+    writeWal(this.options.documentId, {
+      markdown,
+      baseRevision: this.revision,
+      savedAt: Date.now(),
+    });
     const status = this.status.get();
     if (status.kind === 'conflict') return;
     if (status.kind !== 'offline' && status.kind !== 'saving') this.status.set({ kind: 'dirty' });
@@ -95,7 +100,8 @@ export class DocumentSync {
     while (this.inflight) await this.inflight;
     const status = this.status.get();
     if (status.kind === 'conflict') throw new Error('Resolve the editing conflict first.');
-    if (status.kind === 'offline') throw new Error('You are offline. Changes are kept on this device.');
+    if (status.kind === 'offline')
+      throw new Error('You are offline. Changes are kept on this device.');
     if (status.kind === 'error') throw new Error(status.message);
     if (this.options.getMarkdown() !== this.savedMarkdown) await this.flush();
   }
@@ -154,7 +160,11 @@ export class DocumentSync {
   private writeWalNow(): void {
     const markdown = this.options.getMarkdown();
     if (markdown === this.savedMarkdown) return;
-    writeWal(this.options.documentId, { markdown, baseRevision: this.revision, savedAt: Date.now() });
+    writeWal(this.options.documentId, {
+      markdown,
+      baseRevision: this.revision,
+      savedAt: Date.now(),
+    });
   }
 
   private save(): Promise<void> {
@@ -200,7 +210,10 @@ export class DocumentSync {
     } catch (err) {
       if (err instanceof ApiError && err.status === 409 && err.body.current) {
         this.status.set({ kind: 'conflict', remote: err.body.current as DocumentDetail });
-      } else if (err instanceof ApiError && (err.isNetwork || err.status >= 500 || err.status === 429)) {
+      } else if (
+        err instanceof ApiError &&
+        (err.isNetwork || err.status >= 500 || err.status === 429)
+      ) {
         const retryInMs = this.retryMs;
         this.retryMs = Math.min(MAX_RETRY_MS, this.retryMs * 2);
         this.status.set({ kind: 'offline', retryInMs });
@@ -228,11 +241,15 @@ export class DocumentSync {
     if (markdown === this.savedMarkdown || this.status.get().kind === 'conflict') return;
     this.writeWalNow();
     if (markdown.length < 60_000) {
-      void documentsApi.save(this.options.documentId, markdown, this.revision, { keepalive: true }).catch(() => {});
+      void documentsApi
+        .save(this.options.documentId, markdown, this.revision, { keepalive: true })
+        .catch(() => {});
     }
   };
 
-  private readonly onBroadcast = async (event: MessageEvent<{ documentId: string; revision: number }>) => {
+  private readonly onBroadcast = async (
+    event: MessageEvent<{ documentId: string; revision: number }>,
+  ) => {
     const { documentId, revision } = event.data;
     if (documentId !== this.options.documentId || revision <= this.revision) return;
     if (this.status.get().kind !== 'saved') return; // local edits: the next save surfaces a conflict

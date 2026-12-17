@@ -12,8 +12,13 @@ const ListQuery = z.object({ ids: z.string().max(4000) });
 
 /** `<title>.pdf`, safe on every OS; non-ASCII kept via RFC 5987 `filename*`. */
 export function contentDisposition(title: string): string {
-  // eslint-disable-next-line no-control-regex -- control characters are exactly what must be stripped
-  const base = title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120) || 'document';
+  const printable = Array.from(title, (c) => (c.charCodeAt(0) < 32 ? ' ' : c)).join('');
+  const base =
+    printable
+      .replace(/[\\/:*?"<>|]+/g, '-')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 120) || 'document';
   const ascii = base.replace(/[^\x20-\x7e]/g, '_').replace(/'/g, '');
   return `attachment; filename="${ascii}.pdf"; filename*=UTF-8''${encodeURIComponent(`${base}.pdf`)}`;
 }

@@ -20,7 +20,9 @@ export interface Size {
 export function visibleRect(edit: ImageEdit, image: Size): Rect {
   if (!edit.crop) return { x: 0, y: 0, width: image.width, height: image.height };
   const rect = pixelRect(clampRect(edit.crop, image), image);
-  return rect.width >= 1 && rect.height >= 1 ? rect : { x: 0, y: 0, width: image.width, height: image.height };
+  return rect.width >= 1 && rect.height >= 1
+    ? rect
+    : { x: 0, y: 0, width: image.width, height: image.height };
 }
 
 export function clampRect(rect: Crop | Rect, bounds: Size): Rect {
@@ -49,11 +51,21 @@ export function clamp(value: number, min: number, max: number): number {
 
 /** Rect from two corner points, in any drag direction. */
 export function rectFromPoints(ax: number, ay: number, bx: number, by: number): Rect {
-  return { x: Math.min(ax, bx), y: Math.min(ay, by), width: Math.abs(bx - ax), height: Math.abs(by - ay) };
+  return {
+    x: Math.min(ax, bx),
+    y: Math.min(ay, by),
+    width: Math.abs(bx - ax),
+    height: Math.abs(by - ay),
+  };
 }
 
 export function expandRect(rect: Rect, by: number): Rect {
-  return { x: rect.x - by, y: rect.y - by, width: rect.width + by * 2, height: rect.height + by * 2 };
+  return {
+    x: rect.x - by,
+    y: rect.y - by,
+    width: rect.width + by * 2,
+    height: rect.height + by * 2,
+  };
 }
 
 /** Arrowhead triangle for a line from (x1,y1) to (x2,y2). Returns the shaft end and head points. */
@@ -77,7 +89,10 @@ export function arrowGeometry(x1: number, y1: number, x2: number, y2: number, st
 }
 
 /** Axis-aligned bounds of an annotation, used for selection and hit testing. */
-export function annotationBounds(a: Annotation, measureText?: (a: Extract<Annotation, { type: 'text' }>) => Size): Rect {
+export function annotationBounds(
+  a: Annotation,
+  measureText?: (a: Extract<Annotation, { type: 'text' }>) => Size,
+): Rect {
   switch (a.type) {
     case 'rect':
     case 'ellipse':

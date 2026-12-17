@@ -8,7 +8,10 @@ import type { FromWorker, RenderRequest, WorkerSettings } from './protocol.js';
  * and restarts it (with backoff) if it exits unexpectedly. Listeners get
  * `message` events and a `crashed` event so in-flight jobs can be retried.
  */
-export class ExportWorkerClient extends EventEmitter<{ message: [FromWorker]; crashed: [] }> implements RenderBackend {
+export class ExportWorkerClient
+  extends EventEmitter<{ message: [FromWorker]; crashed: [] }>
+  implements RenderBackend
+{
   private child: ChildProcess | null = null;
   private stopping = false;
   private restarts = 0;
@@ -35,7 +38,9 @@ export class ExportWorkerClient extends EventEmitter<{ message: [FromWorker]; cr
       if (this.child !== child) return;
       this.child = null;
       if (this.stopping) return;
-      console.error(`Export worker exited (code ${code ?? '-'}, signal ${signal ?? '-'}); restarting`);
+      console.error(
+        `Export worker exited (code ${code ?? '-'}, signal ${signal ?? '-'}); restarting`,
+      );
       this.emit('crashed');
       const delay = Math.min(10_000, 500 * 2 ** this.restarts++);
       setTimeout(() => !this.stopping && this.start(), delay);

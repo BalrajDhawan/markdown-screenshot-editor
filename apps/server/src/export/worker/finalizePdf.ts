@@ -1,4 +1,13 @@
-import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRef, PDFString, type PDFObject } from 'pdf-lib';
+import {
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFHexString,
+  PDFName,
+  PDFRef,
+  PDFString,
+  type PDFObject,
+} from 'pdf-lib';
 
 export interface PdfMetadata {
   title: string;
@@ -12,7 +21,10 @@ export interface PdfMetadata {
  * Replace Chromium's volatile metadata (creation time) with values derived from
  * the content, so the same document always produces byte-identical PDFs.
  */
-export async function finalizePdf(bytes: Uint8Array, meta: PdfMetadata): Promise<{ bytes: Uint8Array; pageCount: number }> {
+export async function finalizePdf(
+  bytes: Uint8Array,
+  meta: PdfMetadata,
+): Promise<{ bytes: Uint8Array; pageCount: number }> {
   const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
   renumberStructureIds(pdf);
   pdf.setTitle(meta.title, { showInWindowTitleBar: true });
@@ -23,7 +35,11 @@ export async function finalizePdf(bytes: Uint8Array, meta: PdfMetadata): Promise
   pdf.setModificationDate(meta.date);
   const id = PDFHexString.of(meta.documentKey.slice(0, 32).toUpperCase());
   pdf.context.trailerInfo.ID = pdf.context.obj([id, id]);
-  const out = await pdf.save({ useObjectStreams: false, addDefaultPage: false, updateFieldAppearances: false });
+  const out = await pdf.save({
+    useObjectStreams: false,
+    addDefaultPage: false,
+    updateFieldAppearances: false,
+  });
   return { bytes: out, pageCount: pdf.getPageCount() };
 }
 
@@ -35,11 +51,14 @@ const NODE_ID = /^node\d+$/;
  * in object order and rewrite every reference (ID tree, table headers).
  */
 function renumberStructureIds(pdf: PDFDocument): void {
-  const objects = pdf.context.enumerateIndirectObjects().sort(([a], [b]) => a.objectNumber - b.objectNumber);
+  const objects = pdf.context
+    .enumerateIndirectObjects()
+    .sort(([a], [b]) => a.objectNumber - b.objectNumber);
   const mapping = new Map<string, string>();
   const elements: [string, PDFRef][] = [];
   for (const [ref, object] of objects) {
-    if (!(object instanceof PDFDict) || object.get(PDFName.of('Type')) !== PDFName.of('StructElem')) continue;
+    if (!(object instanceof PDFDict) || object.get(PDFName.of('Type')) !== PDFName.of('StructElem'))
+      continue;
     const id = object.get(PDFName.of('ID'));
     const value = id instanceof PDFString || id instanceof PDFHexString ? id.decodeText() : null;
     if (value && NODE_ID.test(value) && !mapping.has(value)) {
@@ -82,7 +101,8 @@ function rebuildIdTree(pdf: PDFDocument, elements: [string, PDFRef][]): void {
   const collect = (node: PDFObject | undefined) => {
     if (node instanceof PDFRef) stale.push(node);
     const dict = node instanceof PDFRef ? pdf.context.lookup(node) : node;
-    const kids = dict instanceof PDFDict ? dict.lookupMaybe(PDFName.of('Kids'), PDFArray) : undefined;
+    const kids =
+      dict instanceof PDFDict ? dict.lookupMaybe(PDFName.of('Kids'), PDFArray) : undefined;
     kids?.asArray().forEach(collect);
   };
   collect(oldTree);

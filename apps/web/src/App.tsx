@@ -61,7 +61,11 @@ export function App() {
   return (
     <div className={`app${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
       {!sidebarCollapsed && (
-        <Sidebar activeId={activeId} onCreate={() => void createDocument()} onShowShortcuts={() => setShowShortcuts(true)} />
+        <Sidebar
+          activeId={activeId}
+          onCreate={() => void createDocument()}
+          onShowShortcuts={() => setShowShortcuts(true)}
+        />
       )}
       <button
         className="sidebar-toggle icon-btn"

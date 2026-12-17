@@ -32,7 +32,10 @@ const ms = (n) => `${Math.round(n)} ms`;
 async function json(path, init = {}) {
   const res = await fetch(`${BASE}${path}`, {
     ...init,
-    headers: { ...(init.body ? { 'content-type': 'application/json' } : {}), ...(init.headers ?? {}) },
+    headers: {
+      ...(init.body ? { 'content-type': 'application/json' } : {}),
+      ...(init.headers ?? {}),
+    },
   });
   const body = await res.json().catch(() => ({}));
   return { status: res.status, body };
@@ -46,7 +49,13 @@ async function startServer() {
     stdio: ['ignore', 'ignore', 'inherit'],
   });
   for (let i = 0; i < 100; i++) {
-    if (await fetch(`${BASE}/api/health`).then((r) => r.ok, () => false)) return;
+    if (
+      await fetch(`${BASE}/api/health`).then(
+        (r) => r.ok,
+        () => false,
+      )
+    )
+      return;
     await sleep(200);
   }
   throw new Error('Server did not start (did you run `npm run build`?)');
@@ -76,7 +85,9 @@ function probeSaves(docId) {
 async function main() {
   if (!BASE) await startServer();
   const { body: docs } = await json('/api/documents');
-  const samples = await Promise.all(docs.slice(0, 3).map((d) => json(`/api/documents/${d.id}`).then((r) => r.body)));
+  const samples = await Promise.all(
+    docs.slice(0, 3).map((d) => json(`/api/documents/${d.id}`).then((r) => r.body)),
+  );
   if (!samples.length) throw new Error('No documents to export');
 
   // Distinct documents: the samples plus variants (same images, different text).
@@ -85,11 +96,18 @@ async function main() {
     const source = samples[i % samples.length];
     const { body } = await json('/api/documents', {
       method: 'POST',
-      body: JSON.stringify({ markdown: `${source.markdown}\n\nLoad test variant ${i} (${Date.now()}).\n` }),
+      body: JSON.stringify({
+        markdown: `${source.markdown}\n\nLoad test variant ${i} (${Date.now()}).\n`,
+      }),
     });
     targets.push(body);
   }
-  const probeDoc = (await json('/api/documents', { method: 'POST', body: JSON.stringify({ markdown: '# Probe\n' }) })).body;
+  const probeDoc = (
+    await json('/api/documents', {
+      method: 'POST',
+      body: JSON.stringify({ markdown: '# Probe\n' }),
+    })
+  ).body;
 
   const baseline = probeSaves(probeDoc.id);
   await sleep(2000);
@@ -116,7 +134,9 @@ async function main() {
     await sleep(250);
     const ids = jobs.map((j) => j.id).join(',');
     jobs = (await json(`/api/exports?ids=${ids}`)).body;
-    for (const j of jobs) if (j.status === 'done' && !finishedAt.has(j.id)) finishedAt.set(j.id, performance.now() - t0);
+    for (const j of jobs)
+      if (j.status === 'done' && !finishedAt.has(j.id))
+        finishedAt.set(j.id, performance.now() - t0);
   }
   const wall = performance.now() - t0;
   await during.stop();
@@ -138,19 +158,35 @@ async function main() {
     ['Distinct documents', String(targets.length)],
     ['Accepted / rejected', `${accepted.length} / ${rejected.length}`],
     ['Completed / failed', `${done} / ${failed.length}`],
-    ['PDFs checked (no split images, no orphaned headings)', `${checked - problems.length} / ${checked}`],
+    [
+      'PDFs checked (no split images, no orphaned headings)',
+      `${checked - problems.length} / ${checked}`,
+    ],
     ['Wall time for all exports', ms(wall)],
-    ['Time to complete, p50 / p95', `${ms(percentile(completion, 50))} / ${ms(percentile(completion, 95))}`],
-    ['Save latency before load, p50 / p95 / max', `${ms(percentile(baseline.latencies, 50))} / ${ms(percentile(baseline.latencies, 95))} / ${ms(Math.max(...baseline.latencies))}`],
-    ['Save latency during load, p50 / p95 / max', `${ms(percentile(during.latencies, 50))} / ${ms(percentile(during.latencies, 95))} / ${ms(Math.max(...during.latencies))}`],
+    [
+      'Time to complete, p50 / p95',
+      `${ms(percentile(completion, 50))} / ${ms(percentile(completion, 95))}`,
+    ],
+    [
+      'Save latency before load, p50 / p95 / max',
+      `${ms(percentile(baseline.latencies, 50))} / ${ms(percentile(baseline.latencies, 95))} / ${ms(Math.max(...baseline.latencies))}`,
+    ],
+    [
+      'Save latency during load, p50 / p95 / max',
+      `${ms(percentile(during.latencies, 50))} / ${ms(percentile(during.latencies, 95))} / ${ms(Math.max(...during.latencies))}`,
+    ],
     ['Saves measured during load', String(during.latencies.length)],
   ];
   console.log('\n| Metric | Result |\n| --- | --- |');
   for (const [k, v] of rows) console.log(`| ${k} | ${v} |`);
 
-  const ok = rejected.length === 0 && failed.length === 0 && problems.length === 0 && done === REQUESTS;
+  const ok =
+    rejected.length === 0 && failed.length === 0 && problems.length === 0 && done === REQUESTS;
   if (!ok) {
-    console.error('\nLOAD TEST FAILED', JSON.stringify({ rejected, failed, problems }, null, 2).slice(0, 4000));
+    console.error(
+      '\nLOAD TEST FAILED',
+      JSON.stringify({ rejected, failed, problems }, null, 2).slice(0, 4000),
+    );
   } else {
     console.log('\nAll exports completed and passed the PDF checks.');
   }

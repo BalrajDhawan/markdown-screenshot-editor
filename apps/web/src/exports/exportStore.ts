@@ -30,7 +30,9 @@ export async function restoreExports(): Promise<void> {
     const ids = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]') as string[];
     if (!ids.length) return;
     const jobs = await exportsApi.list(ids);
-    setJobs(ids.map((id) => jobs.find((j) => j.id === id)).filter((j): j is ExportJob => Boolean(j)));
+    setJobs(
+      ids.map((id) => jobs.find((j) => j.id === id)).filter((j): j is ExportJob => Boolean(j)),
+    );
   } catch {
     // Not critical; the tray simply starts empty.
   }
@@ -87,11 +89,17 @@ async function poll(): Promise<void> {
   try {
     const updates = await exportsApi.list(active.map((j) => j.id));
     const byId = new Map(updates.map((j) => [j.id, j]));
-    const finished = active.map((j) => byId.get(j.id)).filter((j): j is ExportJob => j?.status === 'done');
-    const failed = active.map((j) => byId.get(j.id)).filter((j): j is ExportJob => j?.status === 'failed');
+    const finished = active
+      .map((j) => byId.get(j.id))
+      .filter((j): j is ExportJob => j?.status === 'done');
+    const failed = active
+      .map((j) => byId.get(j.id))
+      .filter((j): j is ExportJob => j?.status === 'failed');
     if (finished.length === 1) notifyReady(finished[0]!);
-    else if (finished.length > 1) toast(`${finished.length} PDFs are ready in the export tray.`, { tone: 'success' });
-    if (failed.length) toast(`Export failed: ${failed[0]!.error ?? 'unknown error'}`, { tone: 'error' });
+    else if (finished.length > 1)
+      toast(`${finished.length} PDFs are ready in the export tray.`, { tone: 'success' });
+    if (failed.length)
+      toast(`Export failed: ${failed[0]!.error ?? 'unknown error'}`, { tone: 'error' });
     setJobs(exportStore.get().map((j) => byId.get(j.id) ?? j));
   } catch {
     schedulePoll();

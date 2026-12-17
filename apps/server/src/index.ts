@@ -14,7 +14,10 @@ async function main(): Promise<void> {
     ctx.meta.set('samples_seeded', new Date().toISOString());
     console.log(`Seeded ${imported.length} sample document(s) from ${config.samplesDir}`);
   }
-  const app = await buildApp(ctx, { logger: true, routes: [exportRoutes, versionRoutes, importRoutes] });
+  const app = await buildApp(ctx, {
+    logger: true,
+    routes: [exportRoutes, versionRoutes, importRoutes],
+  });
   ctx.start();
 
   const shutdown = async (signal: string) => {

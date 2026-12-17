@@ -25,7 +25,10 @@ export interface PrintHtmlOptions {
  * Markdown -> standalone HTML for Chromium. Deterministic: no timestamps, no
  * random ids, ids derived from content and position only.
  */
-export function buildPrintHtml(snapshot: ExportSnapshot, options: PrintHtmlOptions): { html: string; imageIds: string[] } {
+export function buildPrintHtml(
+  snapshot: ExportSnapshot,
+  options: PrintHtmlOptions,
+): { html: string; imageIds: string[] } {
   const mdast = parseMarkdownToMdast(snapshot.markdown);
   const hast = unified().use(remarkRehype).runSync(mdast) as Root;
 
@@ -55,7 +58,10 @@ ${body}
 }
 
 function cssString(value: string): string {
-  return value.replace(/[\\"]/g, '\\$&').replace(/[\n\r]/g, ' ').slice(0, 120);
+  return value
+    .replace(/[\\"]/g, '\\$&')
+    .replace(/[\n\r]/g, ' ')
+    .slice(0, 120);
 }
 
 function isElement(node: RootContent | ElementContent | undefined, tag?: string): node is Element {
@@ -66,7 +72,10 @@ function isBlank(node: RootContent | ElementContent): boolean {
   return node.type === 'text' && !node.value.trim();
 }
 
-function walk(node: Root | Element, fn: (el: Element, parent: Root | Element, index: number) => void): void {
+function walk(
+  node: Root | Element,
+  fn: (el: Element, parent: Root | Element, index: number) => void,
+): void {
   node.children.forEach((child, index) => {
     if (isElement(child)) {
       fn(child, node, index);
@@ -98,7 +107,10 @@ function replaceTaskCheckboxes(root: Root): void {
     parent.children[index] = {
       type: 'element',
       tagName: 'span',
-      properties: { className: ['checkbox'], dataChecked: el.properties.checked ? 'true' : 'false' },
+      properties: {
+        className: ['checkbox'],
+        dataChecked: el.properties.checked ? 'true' : 'false',
+      },
       children: [],
     };
   });
@@ -150,14 +162,21 @@ function trimRun(run: ElementContent[]): ElementContent[] {
   return out;
 }
 
-function figure(img: Element, snapshot: ExportSnapshot, options: PrintHtmlOptions, index: number): Element {
+function figure(
+  img: Element,
+  snapshot: ExportSnapshot,
+  options: PrintHtmlOptions,
+  index: number,
+): Element {
   const src = String(img.properties.src ?? '');
   const alt = String(img.properties.alt ?? '');
   const id = imageIdFromSrc(src);
   const image = id ? snapshot.images[id] : undefined;
   if (!id || !image) {
     const label = id ? 'Image unavailable' : `External image not included: ${src}`;
-    return el('figure', { className: ['figure', 'figure-missing'] }, [el('div', { className: ['figure-placeholder'] }, [text(label)])]);
+    return el('figure', { className: ['figure', 'figure-missing'] }, [
+      el('div', { className: ['figure-placeholder'] }, [text(label)]),
+    ]);
   }
 
   const size = { width: image.width, height: image.height };
@@ -167,14 +186,28 @@ function figure(img: Element, snapshot: ExportSnapshot, options: PrintHtmlOption
   const frameStyle = `width:${display.width}mm;height:${display.height}mm`;
 
   if (options.mode === 'preview') {
-    const svg = renderEditedImage({ image: size, edit: image.edit, mode: 'live', href: url, idPrefix: `f${index}`, title: alt });
+    const svg = renderEditedImage({
+      image: size,
+      edit: image.edit,
+      mode: 'live',
+      href: url,
+      idPrefix: `f${index}`,
+      title: alt,
+    });
     return el('figure', { className: ['figure'], dataImage: id }, [
       el('div', { className: ['figure-frame'], style: frameStyle }, [raw(toSvgString(svg))]),
     ]);
   }
 
   // Print: the baked raster as a real <img> (decoded before printing), vectors on top.
-  const vectors = renderEditedImage({ image: size, edit: image.edit, mode: 'baked', href: '', idPrefix: `f${index}`, omitImage: true });
+  const vectors = renderEditedImage({
+    image: size,
+    edit: image.edit,
+    mode: 'baked',
+    href: '',
+    idPrefix: `f${index}`,
+    omitImage: true,
+  });
   vectors.attrs.class = 'figure-vectors';
   vectors.attrs.preserveAspectRatio = 'none';
   vectors.attrs['aria-hidden'] = 'true';
@@ -212,7 +245,11 @@ function keepHeadingsWithNextBlock(nodes: RootContent[]): RootContent[] {
   return out;
 }
 
-function el(tagName: string, properties: Element['properties'], children: ElementContent[]): Element {
+function el(
+  tagName: string,
+  properties: Element['properties'],
+  children: ElementContent[],
+): Element {
   return { type: 'element', tagName, properties, children };
 }
 

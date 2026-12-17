@@ -54,9 +54,14 @@ function newestMtime(dir) {
   return newest;
 }
 
-const builtMarkers = [join(root, 'apps/web/dist/index.html'), join(root, 'apps/server/dist/index.js')];
+const builtMarkers = [
+  join(root, 'apps/web/dist/index.html'),
+  join(root, 'apps/server/dist/index.js'),
+];
 const builtAt = Math.min(...builtMarkers.map((p) => (existsSync(p) ? statSync(p).mtimeMs : 0)));
-const sourcesAt = Math.max(...['apps/web', 'apps/server', 'packages/shared'].map((d) => newestMtime(join(root, d))));
+const sourcesAt = Math.max(
+  ...['apps/web', 'apps/server', 'packages/shared'].map((d) => newestMtime(join(root, d))),
+);
 if (builtAt < sourcesAt || process.argv.includes('--rebuild')) {
   step('Building web app and server');
   run(npm, ['run', 'build']);

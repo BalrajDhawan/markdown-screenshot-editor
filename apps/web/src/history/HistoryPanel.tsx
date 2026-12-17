@@ -41,7 +41,14 @@ function dayLabel(iso: string): string {
 }
 
 /** Side panel listing versions with what changed; selecting one opens a preview. */
-export function HistoryPanel({ documentId, selectedId, refreshKey, onSelect, onClose, flush }: Props) {
+export function HistoryPanel({
+  documentId,
+  selectedId,
+  refreshKey,
+  onSelect,
+  onClose,
+  flush,
+}: Props) {
   const [versions, setVersions] = useState<Version[] | null>(null);
   const [labeling, setLabeling] = useState(false);
   const [label, setLabel] = useState('');
@@ -83,7 +90,12 @@ export function HistoryPanel({ documentId, selectedId, refreshKey, onSelect, onC
     <aside className="history-panel" aria-label="Version history">
       <header className="history-header">
         <h2>History</h2>
-        <button className="icon-btn" onClick={onClose} aria-label="Close history" title="Close (Esc)">
+        <button
+          className="icon-btn"
+          onClick={onClose}
+          aria-label="Close history"
+          title="Close (Esc)"
+        >
           <Icon name="close" />
         </button>
       </header>
@@ -110,15 +122,25 @@ export function HistoryPanel({ documentId, selectedId, refreshKey, onSelect, onC
             </button>
           </form>
         ) : (
-          <button className="btn btn-secondary history-save-button" onClick={() => setLabeling(true)}>
+          <button
+            className="btn btn-secondary history-save-button"
+            onClick={() => setLabeling(true)}
+          >
             <Icon name="save" /> Save version
           </button>
         )}
-        <p className="history-hint">Versions are also saved automatically when you pause, after screenshot edits and before restores.</p>
+        <p className="history-hint">
+          Versions are also saved automatically when you pause, after screenshot edits and before
+          restores.
+        </p>
       </div>
       <div className="history-list">
         {versions === null && <div className="skeleton" style={{ height: 48, margin: 12 }} />}
-        {versions?.length === 0 && <p className="history-empty">No versions yet. Keep writing; one is saved when you pause.</p>}
+        {versions?.length === 0 && (
+          <p className="history-empty">
+            No versions yet. Keep writing; one is saved when you pause.
+          </p>
+        )}
         {[...groups].map(([day, items]) => (
           <section key={day}>
             <h3 className="eyebrow history-day">{day}</h3>
@@ -133,7 +155,10 @@ export function HistoryPanel({ documentId, selectedId, refreshKey, onSelect, onC
                     <span className="history-item-top">
                       <span className="history-item-title">{versionTitle(v)}</span>
                       <time dateTime={v.createdAt} title={new Date(v.createdAt).toLocaleString()}>
-                        {new Date(v.createdAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                        {new Date(v.createdAt).toLocaleTimeString(undefined, {
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        })}
                       </time>
                     </span>
                     <ChangeSummary version={v} />
@@ -154,9 +179,15 @@ function ChangeSummary({ version: v }: { version: Version }) {
   const words = (n: number) => `${n} word${n === 1 ? '' : 's'}`;
   if (wordsAdded) parts.push({ text: `+${words(wordsAdded)}`, tone: 'add' });
   if (wordsRemoved) parts.push({ text: `−${words(wordsRemoved)}`, tone: 'remove' });
-  if (imagesAdded) parts.push({ text: `+${imagesAdded} image${imagesAdded > 1 ? 's' : ''}`, tone: 'add' });
-  if (imagesRemoved) parts.push({ text: `−${imagesRemoved} image${imagesRemoved > 1 ? 's' : ''}`, tone: 'remove' });
-  if (imagesEdited) parts.push({ text: `${imagesEdited} screenshot${imagesEdited > 1 ? 's' : ''} edited`, tone: 'neutral' });
+  if (imagesAdded)
+    parts.push({ text: `+${imagesAdded} image${imagesAdded > 1 ? 's' : ''}`, tone: 'add' });
+  if (imagesRemoved)
+    parts.push({ text: `−${imagesRemoved} image${imagesRemoved > 1 ? 's' : ''}`, tone: 'remove' });
+  if (imagesEdited)
+    parts.push({
+      text: `${imagesEdited} screenshot${imagesEdited > 1 ? 's' : ''} edited`,
+      tone: 'neutral',
+    });
   return (
     <span className="history-item-meta">
       {parts.length ? (
@@ -167,7 +198,8 @@ function ChangeSummary({ version: v }: { version: Version }) {
         ))
       ) : (
         <span className="chip chip-neutral">
-          {v.wordCount} words{v.imageCount ? ` · ${v.imageCount} image${v.imageCount === 1 ? '' : 's'}` : ''}
+          {v.wordCount} words
+          {v.imageCount ? ` · ${v.imageCount} image${v.imageCount === 1 ? '' : 's'}` : ''}
         </span>
       )}
       <span className="history-item-ago">{relativeTime(v.createdAt)}</span>

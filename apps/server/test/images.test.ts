@@ -21,7 +21,13 @@ describe('images API', () => {
     const b = (await upload(bytes)).json();
     expect(a.id).not.toBe(b.id);
     expect(a.assetUrl).toBe(b.assetUrl);
-    expect(a).toMatchObject({ width: 120, height: 80, mime: 'image/png', editRev: 0, edit: { crop: null, annotations: [] } });
+    expect(a).toMatchObject({
+      width: 120,
+      height: 80,
+      mime: 'image/png',
+      editRev: 0,
+      edit: { crop: null, annotations: [] },
+    });
   });
 
   it('rejects files that are not images', async () => {
@@ -32,9 +38,17 @@ describe('images API', () => {
   it('saves edits with optimistic concurrency and clamps the crop', async () => {
     const img = (await upload(await pngBytes(100, 50))).json();
     const edit = { crop: { x: 10, y: 10, width: 500, height: 500 }, annotations: [] };
-    const ok = await t.app.inject({ method: 'PUT', url: `/api/images/${img.id}/edit`, payload: { edit, baseEditRev: 0 } });
+    const ok = await t.app.inject({
+      method: 'PUT',
+      url: `/api/images/${img.id}/edit`,
+      payload: { edit, baseEditRev: 0 },
+    });
     expect(ok.json().edit.crop).toEqual({ x: 10, y: 10, width: 90, height: 40 });
-    const stale = await t.app.inject({ method: 'PUT', url: `/api/images/${img.id}/edit`, payload: { edit, baseEditRev: 0 } });
+    const stale = await t.app.inject({
+      method: 'PUT',
+      url: `/api/images/${img.id}/edit`,
+      payload: { edit, baseEditRev: 0 },
+    });
     expect(stale.statusCode).toBe(409);
   });
 
@@ -42,9 +56,25 @@ describe('images API', () => {
     const img = (await upload(await pngBytes(200, 100))).json();
     const edit = {
       crop: { x: 20, y: 10, width: 100, height: 60 },
-      annotations: [{ id: 'r', type: 'rect', x: 30, y: 20, width: 40, height: 20, stroke: '#E5484D', strokeWidth: 4, fill: null }],
+      annotations: [
+        {
+          id: 'r',
+          type: 'rect',
+          x: 30,
+          y: 20,
+          width: 40,
+          height: 20,
+          stroke: '#E5484D',
+          strokeWidth: 4,
+          fill: null,
+        },
+      ],
     };
-    await t.app.inject({ method: 'PUT', url: `/api/images/${img.id}/edit`, payload: { edit, baseEditRev: 0 } });
+    await t.app.inject({
+      method: 'PUT',
+      url: `/api/images/${img.id}/edit`,
+      payload: { edit, baseEditRev: 0 },
+    });
     const res = await t.app.inject({ method: 'GET', url: `/api/images/${img.id}` });
     expect(res.statusCode).toBe(200);
     const meta = await sharp(res.rawPayload).metadata();
@@ -53,7 +83,13 @@ describe('images API', () => {
 
   it('duplicates a placement with the same asset and edit', async () => {
     const img = (await upload(await pngBytes(64, 64))).json();
-    const copy = (await t.app.inject({ method: 'POST', url: `/api/images/${img.id}/duplicate`, payload: { documentId: 'doc_other' } })).json();
+    const copy = (
+      await t.app.inject({
+        method: 'POST',
+        url: `/api/images/${img.id}/duplicate`,
+        payload: { documentId: 'doc_other' },
+      })
+    ).json();
     expect(copy.id).not.toBe(img.id);
     expect(copy.assetUrl).toBe(img.assetUrl);
     expect(copy.documentId).toBe('doc_other');
@@ -63,12 +99,18 @@ describe('images API', () => {
     const boundary = '----import';
     const part = (name: string, type: string, data: Buffer) =>
       Buffer.concat([
-        Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="files"; filename="${name}"\r\nContent-Type: ${type}\r\n\r\n`),
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="files"; filename="${name}"\r\nContent-Type: ${type}\r\n\r\n`,
+        ),
         data,
         Buffer.from('\r\n'),
       ]);
     const payload = Buffer.concat([
-      part('guide.md', 'text/markdown', Buffer.from('# Guide\n\n![a](./images/a.png)\n\n![missing](./images/b.png)\n')),
+      part(
+        'guide.md',
+        'text/markdown',
+        Buffer.from('# Guide\n\n![a](./images/a.png)\n\n![missing](./images/b.png)\n'),
+      ),
       part('a.png', 'image/png', await pngBytes(20, 20)),
       Buffer.from(`--${boundary}--\r\n`),
     ]);

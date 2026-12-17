@@ -36,29 +36,39 @@ export class VersionRepository {
 
   latest(documentId: string): VersionRow | undefined {
     return this.db
-      .prepare('SELECT * FROM versions WHERE document_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1')
+      .prepare(
+        'SELECT * FROM versions WHERE document_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1',
+      )
       .get(documentId) as VersionRow | undefined;
   }
 
   list(documentId: string, limit = 200): VersionRow[] {
     return this.db
-      .prepare('SELECT * FROM versions WHERE document_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?')
+      .prepare(
+        'SELECT * FROM versions WHERE document_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?',
+      )
       .all(documentId, limit) as VersionRow[];
   }
 
   setLabel(id: string, label: string, reason: VersionReason): void {
-    this.db.prepare('UPDATE versions SET label = ?, reason = ? WHERE id = ?').run(label, reason, id);
+    this.db
+      .prepare('UPDATE versions SET label = ?, reason = ? WHERE id = ?')
+      .run(label, reason, id);
   }
 
   /** Automatic versions older than `before`, oldest first. */
   autoVersionsBefore(documentId: string, before: string): Pick<VersionRow, 'id' | 'created_at'>[] {
     return this.db
-      .prepare(`SELECT id, created_at FROM versions WHERE document_id = ? AND reason = 'auto' AND created_at < ? ORDER BY created_at`)
+      .prepare(
+        `SELECT id, created_at FROM versions WHERE document_id = ? AND reason = 'auto' AND created_at < ? ORDER BY created_at`,
+      )
       .all(documentId, before) as Pick<VersionRow, 'id' | 'created_at'>[];
   }
 
   deleteMany(ids: readonly string[]): void {
     if (!ids.length) return;
-    this.db.prepare(`DELETE FROM versions WHERE id IN (${ids.map(() => '?').join(',')})`).run(...ids);
+    this.db
+      .prepare(`DELETE FROM versions WHERE id IN (${ids.map(() => '?').join(',')})`)
+      .run(...ids);
   }
 }

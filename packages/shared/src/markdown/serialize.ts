@@ -191,7 +191,12 @@ function inline(nodes: PMNode[], inTableCell = false): PhrasingContent[] {
     const isCode = (node.marks ?? []).some((m) => m.type === 'code');
 
     let keep = 0;
-    while (keep < marks.length && keep + 1 < stack.length && sameMark(stack[keep + 1]!.mark, marks[keep]!)) keep++;
+    while (
+      keep < marks.length &&
+      keep + 1 < stack.length &&
+      sameMark(stack[keep + 1]!.mark, marks[keep]!)
+    )
+      keep++;
     stack.length = keep + 1;
     for (let i = keep; i < marks.length; i++) {
       const parentNode = markToParent(marks[i]!);
@@ -211,7 +216,8 @@ function inlineLeaf(node: PMNode, isCode: boolean, inTableCell: boolean): Phrasi
     const value = node.text ?? '';
     return isCode ? { type: 'inlineCode', value } : { type: 'text', value };
   }
-  if (node.type === NODE.hardBreak) return inTableCell ? { type: 'text', value: ' ' } : { type: 'break' };
+  if (node.type === NODE.hardBreak)
+    return inTableCell ? { type: 'text', value: ' ' } : { type: 'break' };
   if (node.type === NODE.image) return image(node);
   return null;
 }

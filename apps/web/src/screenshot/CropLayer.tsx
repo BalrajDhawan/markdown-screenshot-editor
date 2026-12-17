@@ -3,7 +3,15 @@ import type { Size } from '@mse/shared/render';
 import { BOX_HANDLES, HANDLE_CURSOR, handlePoint } from './geometry';
 
 /** Darkens everything outside the crop and offers handles to adjust it. */
-export function CropLayer({ image, crop, scale }: { image: Size; crop: Crop | null; scale: number }) {
+export function CropLayer({
+  image,
+  crop,
+  scale,
+}: {
+  image: Size;
+  crop: Crop | null;
+  scale: number;
+}) {
   const px = (n: number) => n / scale;
   const c = crop ?? { x: 0, y: 0, ...image };
   const thirds = [1, 2].map((i) => i / 3);
@@ -15,14 +23,31 @@ export function CropLayer({ image, crop, scale }: { image: Size; crop: Crop | nu
         fillRule="evenodd"
         pointerEvents="none"
       />
-      <rect data-crop="inside" x={c.x} y={c.y} width={c.width} height={c.height} fill="transparent" style={{ cursor: 'move' }} />
+      <rect
+        data-crop="inside"
+        x={c.x}
+        y={c.y}
+        width={c.width}
+        height={c.height}
+        fill="transparent"
+        style={{ cursor: 'move' }}
+      />
       {thirds.map((t) => (
         <g key={t} pointerEvents="none" stroke="rgba(255,253,247,0.45)" strokeWidth={px(1)}>
           <line x1={c.x + c.width * t} y1={c.y} x2={c.x + c.width * t} y2={c.y + c.height} />
           <line x1={c.x} y1={c.y + c.height * t} x2={c.x + c.width} y2={c.y + c.height * t} />
         </g>
       ))}
-      <rect x={c.x} y={c.y} width={c.width} height={c.height} fill="none" stroke="#FFFDF7" strokeWidth={px(2)} pointerEvents="none" />
+      <rect
+        x={c.x}
+        y={c.y}
+        width={c.width}
+        height={c.height}
+        fill="none"
+        stroke="#FFFDF7"
+        strokeWidth={px(2)}
+        pointerEvents="none"
+      />
       {BOX_HANDLES.map((h) => {
         const p = handlePoint(c, h);
         const size = px(12);

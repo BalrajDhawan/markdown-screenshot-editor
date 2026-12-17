@@ -2,7 +2,10 @@ import { useEffect, useSyncExternalStore } from 'react';
 import type { ImageRecord } from '@mse/shared';
 import { imagesApi } from '../api/images';
 
-type Entry = { status: 'loading' } | { status: 'ready'; record: ImageRecord } | { status: 'error'; message: string };
+type Entry =
+  | { status: 'loading' }
+  | { status: 'ready'; record: ImageRecord }
+  | { status: 'error'; message: string };
 
 /**
  * Client cache of image records (asset + edit). Node views read from it, the

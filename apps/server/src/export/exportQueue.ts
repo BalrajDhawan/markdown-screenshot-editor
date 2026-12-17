@@ -60,10 +60,17 @@ export class ExportQueue {
   enqueue(snapshot: ExportSnapshot, clientId: string): ExportJob {
     const wait = this.options.limiter.take(clientId);
     if (wait > 0) {
-      throw new AppError(429, 'rate_limited', `Too many exports at once. Try again in ${wait}s.`, { retryAfter: wait });
+      throw new AppError(429, 'rate_limited', `Too many exports at once. Try again in ${wait}s.`, {
+        retryAfter: wait,
+      });
     }
     if (this.options.repo.countActive() >= this.options.maxActive) {
-      throw new AppError(429, 'queue_full', 'The export queue is full right now. Try again in a minute.', { retryAfter: 30 });
+      throw new AppError(
+        429,
+        'queue_full',
+        'The export queue is full right now. Try again in a minute.',
+        { retryAfter: 30 },
+      );
     }
     const cacheKey = exportCacheKey(snapshot, this.options.pipelineFingerprint);
     const now = nowIso();
@@ -103,9 +110,14 @@ export class ExportQueue {
   requireDone(id: string): ExportJobRow {
     const row = this.options.repo.get(id);
     if (!row) throw notFound('Export');
-    if (row.status !== 'done') throw new AppError(409, 'not_ready', 'This export is not finished yet.');
+    if (row.status !== 'done')
+      throw new AppError(409, 'not_ready', 'This export is not finished yet.');
     if (!existsSync(this.pdfPath(row.cache_key))) {
-      throw new AppError(410, 'expired', 'This export is no longer available. Export the document again.');
+      throw new AppError(
+        410,
+        'expired',
+        'This export is no longer available. Export the document again.',
+      );
     }
     return row;
   }
@@ -125,7 +137,13 @@ export class ExportQueue {
       }
       if (this.renders.size >= concurrency || !backend.available) continue;
       const snapshot = JSON.parse(job.snapshot_json) as ExportSnapshot;
-      const request: RenderRequest = { type: 'render', jobId: job.id, cacheKey: job.cache_key, snapshot, outputPath: this.pdfPath(job.cache_key) };
+      const request: RenderRequest = {
+        type: 'render',
+        jobId: job.id,
+        cacheKey: job.cache_key,
+        snapshot,
+        outputPath: this.pdfPath(job.cache_key),
+      };
       if (!backend.render(request)) continue;
       repo.markRunning(job.id, nowIso());
       this.renders.set(job.cache_key, new Set([job.id]));

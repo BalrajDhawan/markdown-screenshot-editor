@@ -38,7 +38,10 @@ export function upsertDocument(doc: DocumentDetail, excerpt?: string): void {
     };
     const others = s.items.filter((d) => d.id !== doc.id);
     if (s.query && !existing) return s;
-    return { ...s, items: [summary, ...others].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) };
+    return {
+      ...s,
+      items: [summary, ...others].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    };
   });
 }
 

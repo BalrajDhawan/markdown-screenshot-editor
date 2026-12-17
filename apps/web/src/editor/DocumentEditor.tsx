@@ -19,7 +19,14 @@ interface Props {
 }
 
 /** The single-surface markdown editor. Content in/out is markdown via the shared bridge. */
-export function DocumentEditor({ documentId, initialMarkdown, readOnly = false, openImageEditor, onChange, onReady }: Props) {
+export function DocumentEditor({
+  documentId,
+  initialMarkdown,
+  readOnly = false,
+  openImageEditor,
+  onChange,
+  onReady,
+}: Props) {
   const [linkOpen, setLinkOpen] = useState(false);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;

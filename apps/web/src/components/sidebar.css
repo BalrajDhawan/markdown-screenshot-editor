@@ -18,7 +18,8 @@
   height: 18px;
   border-radius: 2px;
   background:
-    linear-gradient(135deg, transparent 0 50%, var(--paper-2) 50% 100%) top right / 7px 7px no-repeat,
+    linear-gradient(135deg, transparent 0 50%, var(--paper-2) 50% 100%) top right / 7px 7px
+      no-repeat,
     var(--olive);
 }
 .brand-name {

@@ -21,7 +21,9 @@ body {
   text-rendering: optimizeLegibility;
   /* Same glyph shaping as the PDF export (see apps/server/assets/print.css). */
   font-variant-ligatures: none;
-  font-feature-settings: 'calt' 0, 'liga' 0;
+  font-feature-settings:
+    'calt' 0,
+    'liga' 0;
 }
 
 button,

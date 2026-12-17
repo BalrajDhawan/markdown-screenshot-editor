@@ -44,7 +44,11 @@ export async function renderPdf(
     const view = visibleRect(image.edit, image);
     const display = figureSizeMm(view.width, view.height);
     const raster = await prepareRaster({
-      path: join(settings.assetsDir, image.assetSha.slice(0, 2), `${image.assetSha}.${extensionForMime(image.mime)}`),
+      path: join(
+        settings.assetsDir,
+        image.assetSha.slice(0, 2),
+        `${image.assetSha}.${extensionForMime(image.mime)}`,
+      ),
       mime: image.mime,
       image: { width: image.width, height: image.height },
       edit: image.edit,
@@ -56,9 +60,15 @@ export async function renderPdf(
   }
 
   resources.set('/', { body: Buffer.from(html), contentType: 'text/html; charset=utf-8' });
-  resources.set('/print.css', { body: await printStylesheet(settings.printCssPath), contentType: 'text/css' });
+  resources.set('/print.css', {
+    body: await printStylesheet(settings.printCssPath),
+    contentType: 'text/css',
+  });
 
-  const context = await browser.newContext({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({
+    viewport: { width: 794, height: 1123 },
+    deviceScaleFactor: 1,
+  });
   const abort = () => void context.close().catch(() => {});
   signal.addEventListener('abort', abort);
   try {
@@ -72,20 +82,34 @@ export async function renderPdf(
       await Promise.all(Array.from(document.images, (img) => img.decode().catch(() => undefined)));
     });
     onProgress(0.7);
-    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true, outline: true });
+    const pdf = await page.pdf({
+      preferCSSPageSize: true,
+      printBackground: true,
+      tagged: true,
+      outline: true,
+    });
     onProgress(0.9);
-    return await finalizePdf(pdf, { title: snapshot.title, date: new Date(snapshot.updatedAt), documentKey: cacheKey });
+    return await finalizePdf(pdf, {
+      title: snapshot.title,
+      date: new Date(snapshot.updatedAt),
+      documentKey: cacheKey,
+    });
   } finally {
     signal.removeEventListener('abort', abort);
     await context.close().catch(() => {});
   }
 }
 
-async function serve(route: Route, resources: Map<string, Resource>, fontsDir: string): Promise<void> {
+async function serve(
+  route: Route,
+  resources: Map<string, Resource>,
+  fontsDir: string,
+): Promise<void> {
   const url = new URL(route.request().url());
   if (url.origin !== ORIGIN) return route.abort('blockedbyclient');
   const resource = resources.get(url.pathname);
-  if (resource) return route.fulfill({ status: 200, body: resource.body, contentType: resource.contentType });
+  if (resource)
+    return route.fulfill({ status: 200, body: resource.body, contentType: resource.contentType });
   if (url.pathname.startsWith('/fonts/')) {
     const name = basename(url.pathname);
     if (FONT_FILE.test(name)) {

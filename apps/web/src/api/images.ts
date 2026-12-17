@@ -4,11 +4,19 @@ import { ApiError, api, clientId } from './client';
 export const imagesApi = {
   meta: (id: string) => api<ImageRecord>(`/api/images/${id}/meta`),
   saveEdit: (id: string, edit: ImageEdit, baseEditRev: number, documentId: string) =>
-    api<ImageRecord>(`/api/images/${id}/edit`, { method: 'PUT', body: { edit, baseEditRev, documentId } }),
+    api<ImageRecord>(`/api/images/${id}/edit`, {
+      method: 'PUT',
+      body: { edit, baseEditRev, documentId },
+    }),
   duplicate: (id: string, documentId: string) =>
     api<ImageRecord>(`/api/images/${id}/duplicate`, { method: 'POST', body: { documentId } }),
   /** XHR instead of fetch so upload progress can be shown. */
-  upload(file: Blob, documentId: string, onProgress: (fraction: number) => void, signal?: AbortSignal) {
+  upload(
+    file: Blob,
+    documentId: string,
+    onProgress: (fraction: number) => void,
+    signal?: AbortSignal,
+  ) {
     return new Promise<ImageRecord>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', '/api/images');
@@ -17,7 +25,15 @@ export const imagesApi = {
       xhr.onload = () => {
         const body = safeJson(xhr.responseText);
         if (xhr.status >= 200 && xhr.status < 300) resolve(body as unknown as ImageRecord);
-        else reject(new ApiError(xhr.status, String(body.error ?? 'error'), String(body.message ?? 'Upload failed'), body));
+        else
+          reject(
+            new ApiError(
+              xhr.status,
+              String(body.error ?? 'error'),
+              String(body.message ?? 'Upload failed'),
+              body,
+            ),
+          );
       };
       xhr.onerror = () => reject(new ApiError(0, 'network', 'Could not reach the server.', {}));
       xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'));

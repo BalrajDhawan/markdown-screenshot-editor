@@ -3,10 +3,26 @@ import { BubbleMenu } from '@tiptap/react/menus';
 import { Icon, type IconName } from '../components/Icon';
 
 const ACTIONS: { icon: IconName; label: string; run: (e: Editor) => boolean }[] = [
-  { icon: 'rowAbove', label: 'Insert row above', run: (e) => e.chain().focus().addRowBefore().run() },
-  { icon: 'rowBelow', label: 'Insert row below', run: (e) => e.chain().focus().addRowAfter().run() },
-  { icon: 'colLeft', label: 'Insert column left', run: (e) => e.chain().focus().addColumnBefore().run() },
-  { icon: 'colRight', label: 'Insert column right', run: (e) => e.chain().focus().addColumnAfter().run() },
+  {
+    icon: 'rowAbove',
+    label: 'Insert row above',
+    run: (e) => e.chain().focus().addRowBefore().run(),
+  },
+  {
+    icon: 'rowBelow',
+    label: 'Insert row below',
+    run: (e) => e.chain().focus().addRowAfter().run(),
+  },
+  {
+    icon: 'colLeft',
+    label: 'Insert column left',
+    run: (e) => e.chain().focus().addColumnBefore().run(),
+  },
+  {
+    icon: 'colRight',
+    label: 'Insert column right',
+    run: (e) => e.chain().focus().addColumnAfter().run(),
+  },
   { icon: 'rowDelete', label: 'Delete row', run: (e) => e.chain().focus().deleteRow().run() },
   { icon: 'colDelete', label: 'Delete column', run: (e) => e.chain().focus().deleteColumn().run() },
 ];

@@ -1,12 +1,4 @@
-import type {
-  Definition,
-  List,
-  ListItem,
-  PhrasingContent,
-  Root,
-  RootContent,
-  Table,
-} from 'mdast';
+import type { Definition, List, ListItem, PhrasingContent, Root, RootContent, Table } from 'mdast';
 import { parseMarkdownToMdast } from './config.js';
 import { NODE, type PMMark, type PMNode, type TableAlign } from './pm.js';
 
@@ -56,7 +48,12 @@ function block(node: RootContent, ctx: Ctx): PMNode[] {
     case 'paragraph':
       return paragraphWithImages(node.children, ctx);
     case 'heading':
-      return [withContent({ type: NODE.heading, attrs: { level: node.depth } }, inline(node.children, ctx, []))];
+      return [
+        withContent(
+          { type: NODE.heading, attrs: { level: node.depth } },
+          inline(node.children, ctx, []),
+        ),
+      ];
     case 'blockquote':
       return [{ type: NODE.blockquote, content: nonEmpty(blocks(node.children, ctx)) }];
     case 'list':
@@ -123,7 +120,10 @@ function paragraphWithImages(children: PhrasingContent[], ctx: Ctx): PMNode[] {
 
 function asImage(node: PhrasingContent, ctx: Ctx): PMNode | null {
   if (node.type === 'image') {
-    return { type: NODE.image, attrs: { src: node.url, alt: node.alt ?? '', title: node.title ?? null } };
+    return {
+      type: NODE.image,
+      attrs: { src: node.url, alt: node.alt ?? '', title: node.title ?? null },
+    };
   }
   if (node.type === 'imageReference') {
     const def = ctx.definitions.get(node.identifier.toLowerCase());
@@ -147,7 +147,9 @@ function list(node: List, ctx: Ctx): PMNode {
   if (isTask) {
     return {
       type: NODE.taskList,
-      content: node.children.map((item) => listItem(item, ctx, NODE.taskItem, { checked: item.checked === true })),
+      content: node.children.map((item) =>
+        listItem(item, ctx, NODE.taskItem, { checked: item.checked === true }),
+      ),
     };
   }
   if (node.ordered) {
@@ -157,7 +159,10 @@ function list(node: List, ctx: Ctx): PMNode {
       content: node.children.map((item) => listItem(item, ctx, NODE.listItem)),
     };
   }
-  return { type: NODE.bulletList, content: node.children.map((item) => listItem(item, ctx, NODE.listItem)) };
+  return {
+    type: NODE.bulletList,
+    content: node.children.map((item) => listItem(item, ctx, NODE.listItem)),
+  };
 }
 
 function listItem(item: ListItem, ctx: Ctx, type: string, attrs?: Record<string, unknown>): PMNode {
@@ -202,7 +207,9 @@ function inline(nodes: readonly PhrasingContent[], ctx: Ctx, marks: PMMark[]): P
         pushText(out, node.value, addMark(marks, { type: 'code' }));
         break;
       case 'link':
-        out.push(...inline(node.children, ctx, addMark(marks, linkMark(node.url, node.title ?? null))));
+        out.push(
+          ...inline(node.children, ctx, addMark(marks, linkMark(node.url, node.title ?? null))),
+        );
         break;
       case 'linkReference': {
         const def = ctx.definitions.get(node.identifier.toLowerCase());

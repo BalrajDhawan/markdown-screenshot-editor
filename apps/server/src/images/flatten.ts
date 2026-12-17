@@ -35,7 +35,8 @@ export class ImageFlattener {
 
   async flatten(input: FlattenInput): Promise<FlattenResult> {
     const vectorCount = input.edit.annotations.filter((a) => a.type !== 'blur').length;
-    if (!input.edit.crop && !input.edit.annotations.length) return { path: input.assetPath, mime: input.mime };
+    if (!input.edit.crop && !input.edit.annotations.length)
+      return { path: input.assetPath, mime: input.mime };
 
     const key = createHash('sha256')
       .update(stableStringify({ v: RENDERER_VERSION, sha: input.assetSha, edit: input.edit }))
@@ -57,7 +58,12 @@ export class ImageFlattener {
   }
 
   private async render(input: FlattenInput, path: string, ext: string): Promise<FlattenResult> {
-    const raster = await prepareRaster({ path: input.assetPath, mime: input.mime, image: input.image, edit: input.edit });
+    const raster = await prepareRaster({
+      path: input.assetPath,
+      mime: input.mime,
+      image: input.image,
+      edit: input.edit,
+    });
     let output = raster.buffer;
     const vectors = input.edit.annotations.filter((a) => a.type !== 'blur');
     if (vectors.length) {
@@ -74,7 +80,10 @@ export class ImageFlattener {
         fitTo: { mode: 'width', value: raster.width },
         font: { fontFiles: this.fontFiles, loadSystemFonts: false, defaultFontFamily: 'Inter' },
       });
-      output = await sharp(raster.buffer).composite([{ input: overlay.asPng() }]).png().toBuffer();
+      output = await sharp(raster.buffer)
+        .composite([{ input: overlay.asPng() }])
+        .png()
+        .toBuffer();
     }
     await mkdir(this.cacheDir, { recursive: true });
     const tmp = `${path}.${process.pid}.${Date.now()}.tmp`;

@@ -30,7 +30,10 @@ const STYLE_KEY = 'mse.annotationStyle';
 
 function loadStyle(): Style {
   try {
-    return { ...DEFAULT_STYLE, ...(JSON.parse(localStorage.getItem(STYLE_KEY) ?? '{}') as Partial<Style>) };
+    return {
+      ...DEFAULT_STYLE,
+      ...(JSON.parse(localStorage.getItem(STYLE_KEY) ?? '{}') as Partial<Style>),
+    };
   } catch {
     return DEFAULT_STYLE;
   }
@@ -91,7 +94,9 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
   useLayoutEffect(() => {
     const el = stageRef.current;
     if (!el) return;
-    const observer = new ResizeObserver(() => setStageSize({ width: el.clientWidth, height: el.clientHeight }));
+    const observer = new ResizeObserver(() =>
+      setStageSize({ width: el.clientWidth, height: el.clientHeight }),
+    );
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -106,7 +111,11 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
     const next = { ...style, ...patch };
     setStyleState(next);
     localStorage.setItem(STYLE_KEY, JSON.stringify(next));
-    if (selected) dispatch({ type: 'commit', edit: replaceAnnotation(edit, applyStyle(selected, patch, unit)) });
+    if (selected)
+      dispatch({
+        type: 'commit',
+        edit: replaceAnnotation(edit, applyStyle(selected, patch, unit)),
+      });
   };
 
   const deleteSelected = useCallback(() => {
@@ -118,7 +127,9 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
   const finishText = (id: string, text: string) => {
     const a = findAnnotation(edit, id);
     if (a?.type === 'text') {
-      const next = text.trim() ? replaceAnnotation(edit, { ...a, text: text.replace(/\s+$/, '') }) : removeAnnotation(edit, id);
+      const next = text.trim()
+        ? replaceAnnotation(edit, { ...a, text: text.replace(/\s+$/, '') })
+        : removeAnnotation(edit, id);
       dispatch({ type: 'preview', edit: next });
       if (!text.trim()) setSelectedId(null);
     }
@@ -136,7 +147,8 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
         onSaved?.(saved);
         onClose();
       } catch (err) {
-        if (err instanceof ApiError && err.status === 409 && err.body.current) setConflict(err.body.current as ImageRecord);
+        if (err instanceof ApiError && err.status === 409 && err.body.current)
+          setConflict(err.body.current as ImageRecord);
         else toast(`Could not save the screenshot: ${(err as Error).message}`, { tone: 'error' });
       } finally {
         setSaving(false);
@@ -145,7 +157,10 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
     [saving, record, edit, documentId, onSaved, onClose],
   );
 
-  const requestClose = useCallback(() => (dirty ? setConfirmClose(true) : onClose()), [dirty, onClose]);
+  const requestClose = useCallback(
+    () => (dirty ? setConfirmClose(true) : onClose()),
+    [dirty, onClose],
+  );
 
   // Keyboard: tools, undo/redo, delete, nudge, save, close. Captured so the document never sees them.
   useEffect(() => {
@@ -194,18 +209,41 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [confirmClose, editingTextId, tool, selectedId, selected, edit, unit, save, requestClose, deleteSelected, setTool]);
+  }, [
+    confirmClose,
+    editingTextId,
+    tool,
+    selectedId,
+    selected,
+    edit,
+    unit,
+    save,
+    requestClose,
+    deleteSelected,
+    setTool,
+  ]);
 
   const styleKind = selected ? selected.type : tool === 'select' || tool === 'crop' ? 'none' : tool;
   const zoomBy = (factor: number) => setZoom(Math.min(4, Math.max(0.05, scale * factor)));
 
   return createPortal(
-    <div ref={rootRef} tabIndex={-1} className="shot-overlay" role="dialog" aria-modal="true" aria-label="Screenshot editor">
+    <div
+      ref={rootRef}
+      tabIndex={-1}
+      className="shot-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Screenshot editor"
+    >
       <header className="shot-toolbar">
         <ToolPicker tool={tool} onTool={setTool} />
         {tool === 'crop' ? (
           <div className="shot-group">
-            <button className="btn btn-sm btn-outline" disabled={!edit.crop} onClick={() => dispatch({ type: 'commit', edit: { ...edit, crop: null } })}>
+            <button
+              className="btn btn-sm btn-outline"
+              disabled={!edit.crop}
+              onClick={() => dispatch({ type: 'commit', edit: { ...edit, crop: null } })}
+            >
               Reset crop
             </button>
             <button className="btn btn-sm btn-secondary" onClick={() => setTool('select')}>
@@ -225,20 +263,35 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
         />
         <div className="shot-spacer" />
         <div className="shot-group shot-zoom">
-          <button className="icon-btn" aria-label="Zoom out" title="Zoom out" onClick={() => zoomBy(1 / 1.25)}>
+          <button
+            className="icon-btn"
+            aria-label="Zoom out"
+            title="Zoom out"
+            onClick={() => zoomBy(1 / 1.25)}
+          >
             −
           </button>
           <button className="btn btn-sm btn-ghost" onClick={() => setZoom('fit')} title="Fit (0)">
             {Math.round(scale * 100)}%
           </button>
-          <button className="icon-btn" aria-label="Zoom in" title="Zoom in" onClick={() => zoomBy(1.25)}>
+          <button
+            className="icon-btn"
+            aria-label="Zoom in"
+            title="Zoom in"
+            onClick={() => zoomBy(1.25)}
+          >
             +
           </button>
         </div>
         <button className="btn btn-outline" onClick={requestClose}>
           Cancel
         </button>
-        <button className="btn btn-primary" onClick={() => void save()} disabled={saving} title={`Save (${shortcut('Mod+S')})`}>
+        <button
+          className="btn btn-primary"
+          onClick={() => void save()}
+          disabled={saving}
+          title={`Save (${shortcut('Mod+S')})`}
+        >
           {saving ? 'Saving…' : 'Save'}
         </button>
       </header>
@@ -247,7 +300,13 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
         <div className="banner banner-warn" role="alert">
           <Icon name="alert" />
           <span>This screenshot was changed in another tab while you were editing.</span>
-          <button className="btn btn-sm btn-outline" onClick={() => { setConflict(null); void save(conflict.editRev); }}>
+          <button
+            className="btn btn-sm btn-outline"
+            onClick={() => {
+              setConflict(null);
+              void save(conflict.editRev);
+            }}
+          >
             Overwrite with mine
           </button>
           <button
@@ -285,7 +344,8 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
       <footer className="shot-footer">
         <span>{HINTS[tool]}</span>
         <span className="shot-footer-meta">
-          {view.width} × {view.height}px {edit.crop ? '(cropped)' : ''} · {edit.annotations.length} annotation
+          {view.width} × {view.height}px {edit.crop ? '(cropped)' : ''} · {edit.annotations.length}{' '}
+          annotation
           {edit.annotations.length === 1 ? '' : 's'}
         </span>
       </footer>

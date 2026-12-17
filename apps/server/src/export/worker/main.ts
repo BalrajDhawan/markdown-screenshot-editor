@@ -17,7 +17,8 @@ function send(message: FromWorker): void {
   process.send?.(message);
 }
 
-const TRANSIENT = /Target (page, context or browser )?closed|Browser has been closed|browser has disconnected|crash|timed out|aborted|ECONNRESET|Navigation failed/i;
+const TRANSIENT =
+  /Target (page, context or browser )?closed|Browser has been closed|browser has disconnected|crash|timed out|aborted|ECONNRESET|Navigation failed/i;
 
 async function handle(request: Extract<ToWorker, { type: 'render' }>): Promise<void> {
   const { jobId } = request;
@@ -42,8 +43,15 @@ async function handle(request: Extract<ToWorker, { type: 'render' }>): Promise<v
       send({ type: 'done', jobId, pageCount: result.pageCount, bytes: result.bytes.length });
     });
   } catch (err) {
-    const message = controller.signal.aborted ? `Export timed out after ${settings.jobTimeoutMs / 1000}s` : (err as Error).message;
-    send({ type: 'failed', jobId, error: message.split('\n')[0]!.slice(0, 300), transient: controller.signal.aborted || TRANSIENT.test(message) });
+    const message = controller.signal.aborted
+      ? `Export timed out after ${settings.jobTimeoutMs / 1000}s`
+      : (err as Error).message;
+    send({
+      type: 'failed',
+      jobId,
+      error: message.split('\n')[0]!.slice(0, 300),
+      transient: controller.signal.aborted || TRANSIENT.test(message),
+    });
   } finally {
     clearTimeout(timer);
   }

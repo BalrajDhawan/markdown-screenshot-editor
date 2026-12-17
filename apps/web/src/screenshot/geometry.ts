@@ -5,8 +5,16 @@ import type { BoxHandle, Point } from './model';
 export const BOX_HANDLES: BoxHandle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 
 export function handlePoint(rect: Rect, handle: BoxHandle): Point {
-  const x = handle.includes('w') ? rect.x : handle.includes('e') ? rect.x + rect.width : rect.x + rect.width / 2;
-  const y = handle.includes('n') ? rect.y : handle.includes('s') ? rect.y + rect.height : rect.y + rect.height / 2;
+  const x = handle.includes('w')
+    ? rect.x
+    : handle.includes('e')
+      ? rect.x + rect.width
+      : rect.x + rect.width / 2;
+  const y = handle.includes('n')
+    ? rect.y
+    : handle.includes('s')
+      ? rect.y + rect.height
+      : rect.y + rect.height / 2;
   return { x, y };
 }
 

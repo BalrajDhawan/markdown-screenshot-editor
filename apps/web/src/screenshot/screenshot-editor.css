@@ -104,8 +104,7 @@
   box-shadow:
     0 0 0 1px var(--hairline-strong),
     0 18px 40px -18px rgba(28, 26, 22, 0.35);
-  background:
-    repeating-conic-gradient(#efe9dd 0% 25%, #f8f4ec 0% 50%) 50% / 16px 16px;
+  background: repeating-conic-gradient(#efe9dd 0% 25%, #f8f4ec 0% 50%) 50% / 16px 16px;
   user-select: none;
 }
 .shot-base,

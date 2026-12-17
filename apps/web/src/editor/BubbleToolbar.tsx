@@ -14,17 +14,65 @@ interface Item {
 }
 
 const MARKS: Item[] = [
-  { icon: 'bold', label: 'Bold', keys: 'Mod+B', active: (e) => e.isActive('bold'), run: (e) => e.chain().focus().toggleBold().run() },
-  { icon: 'italic', label: 'Italic', keys: 'Mod+I', active: (e) => e.isActive('italic'), run: (e) => e.chain().focus().toggleItalic().run() },
-  { icon: 'strike', label: 'Strikethrough', keys: 'Mod+Shift+S', active: (e) => e.isActive('strike'), run: (e) => e.chain().focus().toggleStrike().run() },
-  { icon: 'code', label: 'Inline code', keys: 'Mod+E', active: (e) => e.isActive('code'), run: (e) => e.chain().focus().toggleCode().run() },
+  {
+    icon: 'bold',
+    label: 'Bold',
+    keys: 'Mod+B',
+    active: (e) => e.isActive('bold'),
+    run: (e) => e.chain().focus().toggleBold().run(),
+  },
+  {
+    icon: 'italic',
+    label: 'Italic',
+    keys: 'Mod+I',
+    active: (e) => e.isActive('italic'),
+    run: (e) => e.chain().focus().toggleItalic().run(),
+  },
+  {
+    icon: 'strike',
+    label: 'Strikethrough',
+    keys: 'Mod+Shift+S',
+    active: (e) => e.isActive('strike'),
+    run: (e) => e.chain().focus().toggleStrike().run(),
+  },
+  {
+    icon: 'code',
+    label: 'Inline code',
+    keys: 'Mod+E',
+    active: (e) => e.isActive('code'),
+    run: (e) => e.chain().focus().toggleCode().run(),
+  },
 ];
 
 const BLOCKS: Item[] = [
-  { icon: 'h1', label: 'Heading 1', keys: 'Mod+Alt+1', active: (e) => e.isActive('heading', { level: 1 }), run: (e) => e.chain().focus().toggleHeading({ level: 1 }).run() },
-  { icon: 'h2', label: 'Heading 2', keys: 'Mod+Alt+2', active: (e) => e.isActive('heading', { level: 2 }), run: (e) => e.chain().focus().toggleHeading({ level: 2 }).run() },
-  { icon: 'h3', label: 'Heading 3', keys: 'Mod+Alt+3', active: (e) => e.isActive('heading', { level: 3 }), run: (e) => e.chain().focus().toggleHeading({ level: 3 }).run() },
-  { icon: 'quote', label: 'Quote', keys: 'Mod+Shift+B', active: (e) => e.isActive('blockquote'), run: (e) => e.chain().focus().toggleBlockquote().run() },
+  {
+    icon: 'h1',
+    label: 'Heading 1',
+    keys: 'Mod+Alt+1',
+    active: (e) => e.isActive('heading', { level: 1 }),
+    run: (e) => e.chain().focus().toggleHeading({ level: 1 }).run(),
+  },
+  {
+    icon: 'h2',
+    label: 'Heading 2',
+    keys: 'Mod+Alt+2',
+    active: (e) => e.isActive('heading', { level: 2 }),
+    run: (e) => e.chain().focus().toggleHeading({ level: 2 }).run(),
+  },
+  {
+    icon: 'h3',
+    label: 'Heading 3',
+    keys: 'Mod+Alt+3',
+    active: (e) => e.isActive('heading', { level: 3 }),
+    run: (e) => e.chain().focus().toggleHeading({ level: 3 }).run(),
+  },
+  {
+    icon: 'quote',
+    label: 'Quote',
+    keys: 'Mod+Shift+B',
+    active: (e) => e.isActive('blockquote'),
+    run: (e) => e.chain().focus().toggleBlockquote().run(),
+  },
 ];
 
 /** Inline formatting for a text selection. */

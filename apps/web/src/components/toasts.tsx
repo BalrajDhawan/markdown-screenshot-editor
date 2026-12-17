@@ -13,7 +13,10 @@ export interface Toast {
 const store = createStore<Toast[]>([]);
 let nextId = 1;
 
-export function toast(message: string, options: Partial<Omit<Toast, 'id' | 'message'>> = {}): number {
+export function toast(
+  message: string,
+  options: Partial<Omit<Toast, 'id' | 'message'>> = {},
+): number {
   const id = nextId++;
   const item: Toast = { id, message, tone: 'neutral', durationMs: 4000, ...options };
   store.set((list) => [...list.slice(-3), item]);
@@ -30,7 +33,11 @@ export function Toasts() {
   return (
     <div className="toasts" role="region" aria-label="Notifications" aria-live="polite">
       {toasts.map((t) => (
-        <div key={t.id} className={`toast toast-${t.tone}`} role={t.tone === 'error' ? 'alert' : 'status'}>
+        <div
+          key={t.id}
+          className={`toast toast-${t.tone}`}
+          role={t.tone === 'error' ? 'alert' : 'status'}
+        >
           <span className="toast-message">{t.message}</span>
           {t.action && (
             <button
