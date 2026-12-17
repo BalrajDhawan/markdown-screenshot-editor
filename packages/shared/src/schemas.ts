@@ -126,6 +126,8 @@ export const CreateDocumentSchema = z.object({
 
 export const ImageRecordSchema = z.object({
   id: z.string(),
+  /** Document the placement was created in (copies get their own placement). */
+  documentId: z.string().nullable(),
   assetUrl: z.string(),
   mime: z.string(),
   width: z.number().int().positive(),

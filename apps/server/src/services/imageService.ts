@@ -84,6 +84,7 @@ export function sanitizeEdit(edit: ImageEdit, size: { width: number; height: num
 export function toRecord(row: ImageWithAsset): ImageRecord {
   return {
     id: row.id,
+    documentId: row.document_id,
     assetUrl: `/api/assets/${row.asset_sha256}`,
     mime: row.mime,
     width: row.width,

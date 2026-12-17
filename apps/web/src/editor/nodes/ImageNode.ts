@@ -15,6 +15,8 @@ export const ImageNode = Node.create({
       src: { default: null },
       alt: { default: '' },
       title: { default: null },
+      /** Set on pasted copies until they get their own image record (never serialized). */
+      pendingCopy: { default: null, rendered: false },
     };
   },
 

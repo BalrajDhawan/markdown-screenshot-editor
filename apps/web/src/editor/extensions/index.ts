@@ -11,6 +11,7 @@ import { CodeBlockView } from '../nodes/CodeBlockView';
 import { ImageNode } from '../nodes/ImageNode';
 import { UploadNode } from '../nodes/UploadNode';
 import { FileDrop } from './fileDrop';
+import { ImageCopies } from './imageCopies';
 import { LinkShortcut } from './linkShortcut';
 import { MarkdownLinkInput } from './markdownLink';
 import { MarkdownPaste } from './markdownPaste';
@@ -66,6 +67,7 @@ export function createExtensions({ documentId, onOpenLink }: ExtensionOptions): 
     MarkdownPaste,
     LinkShortcut.configure({ onOpen: onOpenLink }),
     FileDrop.configure({ documentId }),
+    ImageCopies.configure({ documentId }),
     SlashCommand.configure({ documentId }),
   ];
 }
