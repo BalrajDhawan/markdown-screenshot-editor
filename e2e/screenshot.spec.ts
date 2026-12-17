@@ -87,3 +87,29 @@ test('pastes a screenshot, annotates and crops it, and every edit stays editable
     'text',
   ]);
 });
+
+test('pixelates a region and shows the same mosaic after a reload', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New document' }).click();
+  await page.locator('.doc-prose').click();
+  await page.keyboard.type('# Pixelate');
+  await page.keyboard.press('Enter');
+  await pastePng(page);
+  await expect(page.locator('.doc-image-svg')).toBeVisible();
+  await waitForSaved(page);
+
+  await page.locator('.doc-image-button').click();
+  await page.keyboard.press('b');
+  await page.getByRole('radio', { name: 'Pixelate' }).click();
+  await dragOnCanvas(page, [0.1, 0.2], [0.4, 0.35]);
+  await expect(page.locator('.shot-canvas image[style*="pixelated"]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('.shot-overlay')).toBeHidden();
+  await expect(page.locator('.doc-image-svg image[style*="pixelated"]')).toHaveCount(1);
+
+  await page.reload();
+  await expect(page.locator('.doc-image-svg image[style*="pixelated"]')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
