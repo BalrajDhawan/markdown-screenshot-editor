@@ -200,4 +200,11 @@ export const VersionSchema = z.object({
 });
 export type Version = z.infer<typeof VersionSchema>;
 
-export const CreateVersionSchema = z.object({ label: z.string().trim().max(120).optional() });
+export const CreateVersionSchema = z.object({
+  label: z.string().trim().max(120).optional(),
+  /**
+   * Snapshot this markdown instead of the stored document (used to keep the
+   * losing side of an editing conflict). Image edits are taken as they are now.
+   */
+  markdown: z.string().max(MAX_MARKDOWN_BYTES).optional(),
+});

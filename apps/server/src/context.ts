@@ -6,6 +6,9 @@ import { DocumentRepository } from './db/documents.js';
 import { AssetRepository, ImageRepository } from './db/images.js';
 import { ExportJobRepository } from './db/exportJobs.js';
 import { MetaRepository } from './db/meta.js';
+import { VersionRepository } from './db/versions.js';
+import { VersionScheduler } from './services/versionScheduler.js';
+import { VersionService } from './services/versionService.js';
 import { ExportQueue, type RenderBackend } from './export/exportQueue.js';
 import { RateLimiter } from './export/rateLimit.js';
 import { pipelineFingerprint } from './export/snapshot.js';
@@ -29,6 +32,7 @@ export interface AppContext {
   imports: ImportService;
   flattener: ImageFlattener;
   exports: ExportQueue;
+  versions: VersionService;
   /** Starts background machinery (export worker, queue recovery). */
   start(): void;
   /** Stops background machinery and closes the database. */
@@ -50,6 +54,9 @@ export function createContext(config: AppConfig, overrides: ContextOverrides = {
   const assets = new AssetStore(join(config.dataDir, 'assets'), new AssetRepository(db));
   const documents = new DocumentService(new DocumentRepository(db), events);
   const images = new ImageService(new ImageRepository(db), assets, events);
+  const versions = new VersionService(new VersionRepository(db), documents, images);
+  const scheduler = new VersionScheduler(versions, config.versions);
+  scheduler.attach(events);
   const worker = overrides.renderBackend
     ? null
     : new ExportWorkerClient(config.exportWorkerEntry, {
@@ -72,11 +79,14 @@ export function createContext(config: AppConfig, overrides: ContextOverrides = {
     config,
     db,
     exports,
+    versions,
     start() {
+      scheduler.catchUp(documents.list().map((d) => d.id));
       worker?.start();
       exports.start();
     },
     async stop() {
+      scheduler.stop();
       await worker?.stop();
       db.close();
     },

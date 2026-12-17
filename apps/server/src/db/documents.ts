@@ -59,6 +59,13 @@ export class DocumentRepository {
     return result.changes === 1;
   }
 
+  /** Unconditional write (version restore). Still bumps the revision so open editors notice. */
+  overwriteContent(id: string, patch: { markdown: string; title: string; updatedAt: string }): void {
+    this.db
+      .prepare('UPDATE documents SET markdown = ?, title = ?, revision = revision + 1, updated_at = ? WHERE id = ?')
+      .run(patch.markdown, patch.title, patch.updatedAt, id);
+  }
+
   rename(id: string, title: string, updatedAt: string): void {
     this.db
       .prepare('UPDATE documents SET title = ?, title_is_custom = 1, updated_at = ? WHERE id = ?')

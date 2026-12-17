@@ -7,6 +7,6 @@
 | M3 Images | done |
 | M4 Screenshot editor | done |
 | M5 PDF export | done |
-| M6 Version history | in progress |
-| M7 Trupeer styling | not started |
+| M6 Version history | done |
+| M7 Trupeer styling | in progress |
 | M8 E2E, CI, docs, review | not started |

@@ -104,3 +104,15 @@
     padding: 32px 24px 64px;
   }
 }
+.doc-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.doc-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}

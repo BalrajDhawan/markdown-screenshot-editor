@@ -46,7 +46,7 @@ export class ExportJobRepository {
 
   /** Oldest queued jobs first. */
   queued(): ExportJobRow[] {
-    return this.db.prepare(`SELECT * FROM export_jobs WHERE status = 'queued' ORDER BY created_at, id`).all() as ExportJobRow[];
+    return this.db.prepare(`SELECT * FROM export_jobs WHERE status = 'queued' ORDER BY created_at, rowid`).all() as ExportJobRow[];
   }
 
   countActive(): number {

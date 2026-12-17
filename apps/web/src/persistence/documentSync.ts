@@ -115,7 +115,8 @@ export class DocumentSync {
     if (this.options.getMarkdown() !== this.savedMarkdown) void this.save();
   }
 
-  private adoptRemote(doc: DocumentDetail): void {
+  /** Replace local state with a server document (remote change, conflict, version restore). */
+  adoptRemote(doc: DocumentDetail): void {
     this.revision = doc.revision;
     this.savedMarkdown = doc.markdown;
     clearWal(this.options.documentId);

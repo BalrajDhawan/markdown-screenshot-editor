@@ -62,6 +62,15 @@ export class DocumentService {
     return this.get(id);
   }
 
+  /** Replace content regardless of revision (used by version restore). */
+  overwrite(id: string, markdown: string): DocumentDetail {
+    const row = this.require(id);
+    const title = row.title_is_custom ? row.title : deriveTitle(markdown);
+    this.repo.overwriteContent(id, { markdown, title, updatedAt: nowIso() });
+    this.events.emit('document:saved', { documentId: id });
+    return this.get(id);
+  }
+
   rename(id: string, title: string): DocumentDetail {
     this.require(id);
     this.repo.rename(id, title.trim(), nowIso());

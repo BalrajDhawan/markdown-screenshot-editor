@@ -51,6 +51,13 @@ export class ImageService {
     return toRecord(this.require(id));
   }
 
+  /** Write an edit unconditionally (version restore); no-op if the edit is unchanged. */
+  restoreEdit(id: string, edit: ImageEdit): void {
+    const row = this.repo.get(id);
+    if (!row || JSON.stringify(parseEdit(row.edit_json)) === JSON.stringify(edit)) return;
+    this.repo.forceEdit(id, JSON.stringify(edit), nowIso());
+  }
+
   find(id: string): ImageWithAsset | undefined {
     return this.repo.get(id);
   }

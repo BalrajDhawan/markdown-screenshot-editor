@@ -2,16 +2,18 @@ import { loadConfig } from './config.js';
 import { createContext } from './context.js';
 import { buildApp } from './app.js';
 import { exportRoutes } from './routes/exports.js';
+import { versionRoutes } from './routes/versions.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();
   const ctx = createContext(config);
   if (config.seedSamples && !ctx.meta.get('samples_seeded')) {
-    const count = await ctx.imports.importSamples(config.samplesDir);
+    const imported = await ctx.imports.importSamples(config.samplesDir);
+    for (const doc of imported) ctx.versions.capture(doc.id, 'import');
     ctx.meta.set('samples_seeded', new Date().toISOString());
-    console.log(`Seeded ${count} sample document(s) from ${config.samplesDir}`);
+    console.log(`Seeded ${imported.length} sample document(s) from ${config.samplesDir}`);
   }
-  const app = await buildApp(ctx, { logger: true, routes: [exportRoutes] });
+  const app = await buildApp(ctx, { logger: true, routes: [exportRoutes, versionRoutes] });
   ctx.start();
 
   const shutdown = async (signal: string) => {

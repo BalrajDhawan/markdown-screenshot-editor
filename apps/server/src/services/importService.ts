@@ -31,20 +31,19 @@ export class ImportService {
     return this.documents.create({ id: documentId, markdown: normalizeMarkdown(rewritten), title });
   }
 
-  /** Import every `<dir>/document.md` under `samplesDir` (first boot). */
-  async importSamples(samplesDir: string): Promise<number> {
+  /** Import every `<dir>/document.md` under `samplesDir` (first boot). Returns the new documents. */
+  async importSamples(samplesDir: string): Promise<DocumentDetail[]> {
     const entries = await readdir(samplesDir, { withFileTypes: true }).catch(() => []);
     const dirs = entries.filter((e) => e.isDirectory()).map((e) => e.name).sort().reverse();
-    let count = 0;
+    const imported: DocumentDetail[] = [];
     // Reverse order so the first sample ends up most recently updated (top of the list).
     for (const name of dirs) {
       const dir = join(samplesDir, name);
       const markdown = await readFile(join(dir, 'document.md'), 'utf8').catch(() => null);
       if (markdown === null) continue;
-      await this.importMarkdown(markdown, directoryResolver(dir));
-      count++;
+      imported.push(await this.importMarkdown(markdown, directoryResolver(dir)));
     }
-    return count;
+    return imported;
   }
 }
 

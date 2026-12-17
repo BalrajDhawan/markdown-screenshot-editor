@@ -13,6 +13,11 @@ import { upsertDocument } from './lib/documentsStore';
 import { getImageRecord } from './lib/imageStore';
 import { ScreenshotEditor } from './screenshot/ScreenshotEditor';
 import { startExport } from './exports/exportStore';
+import { versionsApi } from './api/versions';
+import { HistoryPanel } from './history/HistoryPanel';
+import { VersionPreview } from './history/VersionPreview';
+import { primeImageRecord } from './lib/imageStore';
+import type { Version } from '@mse/shared';
 import { shortcut } from './lib/platform';
 import { useStore } from './lib/store';
 import { DocumentSync } from './persistence/documentSync';
@@ -28,12 +33,16 @@ type LoadState =
 type Recovery = { kind: 'none' } | { kind: 'resumed' } | { kind: 'stale'; draft: WalEntry };
 
 /** Decide what to show given the server copy and any locally buffered edits. */
-function reconcile(doc: DocumentDetail, wal: WalEntry | null): { initialMarkdown: string; recovery: Recovery } {
+function reconcile(
+  doc: DocumentDetail,
+  wal: WalEntry | null,
+): { initialMarkdown: string; recovery: Recovery } {
   if (!wal || wal.markdown === doc.markdown) {
     if (wal) clearWal(doc.id);
     return { initialMarkdown: doc.markdown, recovery: { kind: 'none' } };
   }
-  if (wal.baseRevision === doc.revision) return { initialMarkdown: wal.markdown, recovery: { kind: 'resumed' } };
+  if (wal.baseRevision === doc.revision)
+    return { initialMarkdown: wal.markdown, recovery: { kind: 'resumed' } };
   return { initialMarkdown: doc.markdown, recovery: { kind: 'stale', draft: wal } };
 }
 
@@ -59,12 +68,28 @@ export function DocumentPage({ documentId }: { documentId: string }) {
   }, [documentId]);
 
   if (load.kind === 'loading') return <PageSkeleton />;
-  if (load.kind === 'missing') return <Message title="This document does not exist." body="It may have been deleted." />;
-  if (load.kind === 'error') return <Message title="Could not open this document." body={load.message} />;
-  return <LoadedDocument doc={load.doc} initialMarkdown={load.initialMarkdown} recovery={load.recovery} />;
+  if (load.kind === 'missing')
+    return <Message title="This document does not exist." body="It may have been deleted." />;
+  if (load.kind === 'error')
+    return <Message title="Could not open this document." body={load.message} />;
+  return (
+    <LoadedDocument
+      doc={load.doc}
+      initialMarkdown={load.initialMarkdown}
+      recovery={load.recovery}
+    />
+  );
 }
 
-function LoadedDocument({ doc, initialMarkdown, recovery }: { doc: DocumentDetail; initialMarkdown: string; recovery: Recovery }) {
+function LoadedDocument({
+  doc,
+  initialMarkdown,
+  recovery,
+}: {
+  doc: DocumentDetail;
+  initialMarkdown: string;
+  recovery: Recovery;
+}) {
   const editorRef = useRef<Editor | null>(null);
   const [meta, setMeta] = useState(doc);
   const [staleDraft, setStaleDraft] = useState(recovery.kind === 'stale' ? recovery.draft : null);
@@ -75,13 +100,16 @@ function LoadedDocument({ doc, initialMarkdown, recovery }: { doc: DocumentDetai
         revision: doc.revision,
         savedMarkdown: doc.markdown,
         updatedAt: doc.updatedAt,
-        getMarkdown: () => (editorRef.current ? docToMarkdown(editorRef.current.getJSON()) : initialMarkdown),
+        getMarkdown: () =>
+          editorRef.current ? docToMarkdown(editorRef.current.getJSON()) : initialMarkdown,
         onSaved: (saved) => {
           setMeta(saved);
           upsertDocument(saved);
         },
         onRemoteChange: (remote) => {
-          editorRef.current?.commands.setContent(markdownToDoc(remote.markdown), { emitUpdate: false });
+          editorRef.current?.commands.setContent(markdownToDoc(remote.markdown), {
+            emitUpdate: false,
+          });
           setMeta(remote);
           upsertDocument(remote);
         },
@@ -90,6 +118,10 @@ function LoadedDocument({ doc, initialMarkdown, recovery }: { doc: DocumentDetai
   const status = useStore(sync.status);
   const [editingImageId, setEditingImageId] = useState<string | null>(null);
   const editingRecord = editingImageId ? getImageRecord(editingImageId) : null;
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [previewVersion, setPreviewVersion] = useState<Version | null>(null);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
+  const refreshHistory = useCallback(() => setHistoryRefresh((n) => n + 1), []);
   const openImageEditor = useCallback((imageId: string) => {
     editorRef.current?.commands.blur();
     setEditingImageId(imageId);
@@ -123,11 +155,52 @@ function LoadedDocument({ doc, initialMarkdown, recovery }: { doc: DocumentDetai
       } else if (mod && e.shiftKey && e.key.toLowerCase() === 'e') {
         e.preventDefault();
         exportPdf();
+      } else if (mod && e.altKey && e.code === 'KeyH') {
+        e.preventDefault();
+        setHistoryOpen((open) => !open);
+        setPreviewVersion(null);
+      } else if (
+        e.key === 'Escape' &&
+        previewVersion &&
+        !document.querySelector('[role="alertdialog"]')
+      ) {
+        setPreviewVersion(null);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sync, exportPdf]);
+  }, [sync, exportPdf, previewVersion]);
+
+  const restoreVersion = async (versionId: string) => {
+    try {
+      await sync.flush();
+      const { document, images, previousVersionId } = await versionsApi.restore(versionId);
+      images.forEach(primeImageRecord);
+      sync.adoptRemote(document);
+      setPreviewVersion(null);
+      refreshHistory();
+      toast('Version restored. The previous state is saved in history.', {
+        tone: 'success',
+        durationMs: 10_000,
+        action: { label: 'Undo', run: () => void restoreVersion(previousVersionId) },
+      });
+    } catch (err) {
+      toast(`Could not restore: ${(err as Error).message}`, { tone: 'error' });
+    }
+  };
+
+  /** Losing side of a conflict is saved as a version first, so nothing is discarded. */
+  const loadOtherVersion = async () => {
+    try {
+      const mine = editorRef.current ? docToMarkdown(editorRef.current.getJSON()) : null;
+      if (mine) await versionsApi.create(doc.id, { markdown: mine, label: 'Your unsaved changes' });
+      sync.takeTheirs();
+      refreshHistory();
+      toast('Loaded the other version. Your changes are kept in history.', { tone: 'success' });
+    } catch (err) {
+      toast(`Could not load the other version: ${(err as Error).message}`, { tone: 'error' });
+    }
+  };
 
   const rename = async (title: string) => {
     try {
@@ -141,7 +214,9 @@ function LoadedDocument({ doc, initialMarkdown, recovery }: { doc: DocumentDetai
 
   const restoreDraft = () => {
     if (!staleDraft || !editorRef.current) return;
-    editorRef.current.commands.setContent(markdownToDoc(staleDraft.markdown), { emitUpdate: false });
+    editorRef.current.commands.setContent(markdownToDoc(staleDraft.markdown), {
+      emitUpdate: false,
+    });
     setStaleDraft(null);
     sync.markDirty();
   };
@@ -152,7 +227,22 @@ function LoadedDocument({ doc, initialMarkdown, recovery }: { doc: DocumentDetai
         <TitleField title={meta.title} onRename={rename} />
         <SaveIndicator status={status} />
         <div className="topbar-spacer" />
-        <button className="btn btn-primary" onClick={exportPdf} title={`Export as PDF (${shortcut('Mod+Shift+E')})`}>
+        <button
+          className="btn btn-ghost"
+          aria-pressed={historyOpen}
+          onClick={() => {
+            setHistoryOpen((open) => !open);
+            setPreviewVersion(null);
+          }}
+          title={`Version history (${shortcut('Mod+Alt+H')})`}
+        >
+          <Icon name="history" /> History
+        </button>
+        <button
+          className="btn btn-primary"
+          onClick={exportPdf}
+          title={`Export as PDF (${shortcut('Mod+Shift+E')})`}
+        >
           <Icon name="download" /> Export PDF
         </button>
       </header>
@@ -164,7 +254,7 @@ function LoadedDocument({ doc, initialMarkdown, recovery }: { doc: DocumentDetai
           <button className="btn btn-sm btn-outline" onClick={() => void sync.keepMine()}>
             Keep my version
           </button>
-          <button className="btn btn-sm btn-ghost" onClick={() => sync.takeTheirs()}>
+          <button className="btn btn-sm btn-ghost" onClick={() => void loadOtherVersion()}>
             Load the other version
           </button>
         </div>
@@ -173,8 +263,8 @@ function LoadedDocument({ doc, initialMarkdown, recovery }: { doc: DocumentDetai
         <div className="banner banner-warn" role="alert">
           <Icon name="alert" />
           <span>
-            This device has unsaved changes from {new Date(staleDraft.savedAt).toLocaleString()} that were made before a
-            newer version was saved elsewhere.
+            This device has unsaved changes from {new Date(staleDraft.savedAt).toLocaleString()}{' '}
+            that were made before a newer version was saved elsewhere.
           </span>
           <button className="btn btn-sm btn-outline" onClick={restoreDraft}>
             Restore my draft
@@ -191,16 +281,40 @@ function LoadedDocument({ doc, initialMarkdown, recovery }: { doc: DocumentDetai
         </div>
       )}
 
-      <div className="doc-scroll">
-        <article className="doc-paper">
-          <DocumentEditor
+      <div className="doc-body">
+        <div className="doc-main">
+          <div className="doc-scroll">
+            <article className="doc-paper">
+              <DocumentEditor
+                documentId={doc.id}
+                initialMarkdown={initialMarkdown}
+                onChange={() => sync.markDirty()}
+                onReady={onReady}
+                openImageEditor={openImageEditor}
+              />
+            </article>
+          </div>
+          {previewVersion && (
+            <VersionPreview
+              version={previewVersion}
+              onRestore={(version) => restoreVersion(version.id)}
+              onClose={() => setPreviewVersion(null)}
+            />
+          )}
+        </div>
+        {historyOpen && (
+          <HistoryPanel
             documentId={doc.id}
-            initialMarkdown={initialMarkdown}
-            onChange={() => sync.markDirty()}
-            onReady={onReady}
-            openImageEditor={openImageEditor}
+            selectedId={previewVersion?.id ?? null}
+            refreshKey={historyRefresh}
+            onSelect={setPreviewVersion}
+            onClose={() => {
+              setHistoryOpen(false);
+              setPreviewVersion(null);
+            }}
+            flush={() => sync.flush()}
           />
-        </article>
+        )}
       </div>
       {editingRecord && (
         <ScreenshotEditor
@@ -210,6 +324,7 @@ function LoadedDocument({ doc, initialMarkdown, recovery }: { doc: DocumentDetai
             setEditingImageId(null);
             editorRef.current?.commands.focus();
           }}
+          onSaved={refreshHistory}
         />
       )}
     </div>
@@ -226,7 +341,11 @@ function PageSkeleton() {
         <div className="doc-paper">
           <div className="skeleton" style={{ width: '60%', height: 34, marginBottom: 28 }} />
           {[92, 100, 84, 96, 70].map((w, i) => (
-            <div key={i} className="skeleton" style={{ width: `${w}%`, height: 12, marginBottom: 14 }} />
+            <div
+              key={i}
+              className="skeleton"
+              style={{ width: `${w}%`, height: 12, marginBottom: 14 }}
+            />
           ))}
         </div>
       </div>
