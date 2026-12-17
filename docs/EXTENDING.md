@@ -67,7 +67,7 @@ Example: Letter paper size in addition to A4.
 4. **Rendering** — `apps/server/src/export/worker/renderPdf.ts` calls `page.pdf()`; with
    `preferCSSPageSize: true` the CSS decides, so usually nothing changes here.
 5. **UI** — `apps/web/src/api/exports.ts` and the Export button in
-   `apps/web/src/DocumentPage.tsx` (for example a small menu next to it).
+   `apps/web/src/document/DocumentTopBar.tsx` (for example a small menu next to it).
 6. **Tests** — extend `apps/server/test/exportQueue.test.ts` (cache key differs per option)
    and run `npm run test:load`.
 

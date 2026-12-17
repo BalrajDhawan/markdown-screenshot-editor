@@ -63,6 +63,7 @@ supervised worker process for exports. Everything persistent lives in `./data`.
 | `apps/server/src/images` | Asset store (content addressed), raster preparation, flattener |
 | `apps/server/src/export` | Snapshot and cache key, print HTML, queue, rate limiter, worker client; `worker/` runs in the child process |
 | `apps/server/assets/print.css` | Print stylesheet (mirrors the editor's typography) |
+| `apps/web/src/document` | One open document: loading and local-buffer reconciliation, top bar, recovery banners, shortcuts |
 | `apps/web/src/editor` | TipTap setup, node views, slash menu, menus, upload handling |
 | `apps/web/src/screenshot` | Screenshot editor: pure model, undo/redo reducer, canvas, layers |
 | `apps/web/src/persistence` | Autosave engine (`DocumentSync`) and write-ahead buffer |

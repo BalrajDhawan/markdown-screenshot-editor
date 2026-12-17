@@ -3,7 +3,7 @@ import { documentsApi } from './api/documents';
 import { ShortcutsDialog } from './components/ShortcutsDialog';
 import { Sidebar } from './components/Sidebar';
 import { Toasts, toast } from './components/toasts';
-import { DocumentPage } from './DocumentPage';
+import { DocumentPage } from './document/DocumentPage';
 import { HomePage } from './HomePage';
 import { ExportTray } from './exports/ExportTray';
 import { refreshDocuments, upsertDocument } from './lib/documentsStore';
