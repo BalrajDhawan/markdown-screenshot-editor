@@ -59,6 +59,10 @@ test('screenshot edits keep a history: undo past a save, restore an older state,
   await dragOnCanvas(page, [0.2, 0.7], [0.4, 0.5]);
   await saveEditor(page);
   expect(await imageState(page)).toEqual({ editRev: 2, types: ['rect', 'arrow'] });
+  // The text autosave may still be in flight on a slow machine: wait for the server copy.
+  await expect
+    .poll(() => documentMarkdown(page), { timeout: 15_000 })
+    .toContain('Text that screenshot restores must not touch.');
   const markdown = await documentMarkdown(page);
 
   // Reopen: the list shows each save, and undo walks back past them.
