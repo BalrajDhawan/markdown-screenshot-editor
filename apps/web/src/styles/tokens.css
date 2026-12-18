@@ -1,8 +1,10 @@
 /*
  * Theme: the design language of the logged-in Trupeer app. White content
  * canvas, warm light-grey sidebar and soft cards, near-black text and primary
- * buttons, green used only as an accent, rounded shapes. Every colour, radius
- * and font in the UI comes from these semantic tokens, so the theme lives here.
+ * buttons, green used only as an accent, rounded shapes. The app's stylesheets
+ * take colours, radii, fonts and shadows from these semantic tokens. Exceptions
+ * that repeat these values: syntax-highlight colours (shared with print.css), a
+ * few tints, the canvas selection chrome (SVG attributes) and print.css itself.
  */
 :root {
   /* Surfaces */
@@ -47,7 +49,9 @@
   --destructive-subtle: #fef2f2;
   --warning: #a16207;
   --warning-subtle: #fefce8;
-  --ring: #9ccfd6;
+  --ring: #9ccfd6; /* focus halo */
+  --ring-strong: #2f7d89; /* focus outline and input focus border: at least 3:1 on every surface */
+  --ring-subtle: rgba(156, 207, 214, 0.35); /* halo, selection and selected-cell tint */
   --overlay: rgba(23, 23, 23, 0.4);
 
   /* Type: Inter everywhere; the serif (Instrument Serif, standing in for

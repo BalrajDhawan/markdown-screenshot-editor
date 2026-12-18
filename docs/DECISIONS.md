@@ -329,8 +329,13 @@ values were taken from the logged-in app's styles.
 
 All of these live in one file, `apps/web/src/styles/tokens.css`, as semantic tokens:
 `--background`, `--surface`, `--card`, `--foreground`, `--primary`, `--secondary`,
-`--muted`, `--accent`, `--border`, `--ring`, `--destructive`, `--radius`. Component
-stylesheets use only these names, so a theme change is a one-file edit.
+`--muted`, `--accent`, `--border`, `--ring` (with `--ring-strong` for outlines that need 3:1
+contrast), `--destructive`, `--radius`. The app's component stylesheets use these names, so
+most theme changes are a one-file edit. A few places still repeat the values and must be
+changed alongside: syntax-highlight colours (kept identical in `editor.css` and `print.css`),
+a handful of tints, the selection and crop handles drawn as SVG attributes, the favicon, and
+`print.css`, which has its own copy of the token values because it is served to Chromium
+without the app's CSS.
 
 **Type.** Inter is used for all UI and body text. A serif is used only for page-level titles
 (the document H1 and the home page heading). Trupeer uses Kalice, a licensed face we cannot

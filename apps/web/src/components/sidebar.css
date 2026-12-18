@@ -60,8 +60,8 @@
   color: var(--muted-foreground);
 }
 .sidebar-search:focus-within {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px rgba(156, 207, 214, 0.35);
+  border-color: var(--ring-strong);
+  box-shadow: 0 0 0 3px var(--ring-subtle);
 }
 .sidebar-search input::placeholder {
   color: var(--placeholder);
@@ -102,6 +102,9 @@
 }
 .doc-row.is-active .doc-row-title {
   font-weight: 600;
+}
+.doc-row.is-active .doc-row-meta {
+  color: var(--foreground-secondary);
 }
 .doc-row-link {
   display: flex;

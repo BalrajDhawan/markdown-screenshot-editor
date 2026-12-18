@@ -49,3 +49,10 @@
    - Summaries hid combined changes.
    - History list accessibility.
    - Missing tests.
+5. Review of the design change: 1 major finding. The `#9CCFD6` focus ring was below 3:1
+   contrast, so focus outlines and input focus borders now use `--ring-strong` (`#2F7D89`)
+   and the light teal stays as a halo. The minor findings were fixed:
+   - Focus is kept in the dialog after leaving a preview.
+   - The paused toolbar was dimmed twice.
+   - Meta text on selected rows had too little contrast.
+   - The docs overstated that every colour comes from the tokens.

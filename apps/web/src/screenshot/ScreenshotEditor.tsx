@@ -81,6 +81,14 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
   const stageRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
+  // Leaving a preview (Restore, Back to editing, Esc, a list click) removes the focused
+  // control; keep focus inside the dialog so keys never reach the document underneath.
+  const wasPreviewing = useRef(false);
+  useEffect(() => {
+    if (wasPreviewing.current && !previewing) rootRef.current?.focus({ preventScroll: true });
+    wasPreviewing.current = Boolean(previewing);
+  }, [previewing]);
+
   // Load the image's saved states: they feed the History list and extend undo
   // back past the last save. Reloaded if the record is replaced (conflict).
   useEffect(() => {
@@ -205,8 +213,6 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
     if (!previewing) return;
     dispatch({ type: 'commit', edit: previewing.edit });
     setPreviewing(null);
-    // The Restore button goes away with the preview bar; keep focus inside the dialog.
-    rootRef.current?.focus({ preventScroll: true });
     toast('Earlier state restored. Save to keep it, or undo.', { tone: 'success' });
   };
 

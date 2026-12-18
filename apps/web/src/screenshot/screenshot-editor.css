@@ -27,8 +27,8 @@
 .shot-edit-controls {
   display: contents;
 }
+/* The buttons inside dim themselves when disabled; no extra opacity here. */
 .shot-edit-controls:disabled > * {
-  opacity: 0.45;
   pointer-events: none;
 }
 .shot-group {
@@ -141,7 +141,7 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  outline: 1px dashed var(--ring);
+  outline: 1px dashed var(--ring-strong);
   outline-offset: 2px;
   background: transparent;
   resize: none;
@@ -228,6 +228,9 @@
 }
 .shot-history-item.is-active .shot-history-title {
   font-weight: 600;
+}
+.shot-history-item.is-active .shot-history-meta {
+  color: var(--foreground-secondary);
 }
 .shot-history-title {
   font-size: 13px;

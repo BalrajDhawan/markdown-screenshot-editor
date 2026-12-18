@@ -39,12 +39,12 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--ring-strong);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: rgba(156, 207, 214, 0.45);
+  background: var(--ring-subtle);
 }
 
 ::placeholder {
@@ -183,8 +183,8 @@ button {
   color: var(--placeholder);
 }
 .input:focus {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px rgba(156, 207, 214, 0.35);
+  border-color: var(--ring-strong);
+  box-shadow: 0 0 0 3px var(--ring-subtle);
 }
 
 /* Small rounded label: status, counts, "Current". */

@@ -156,7 +156,7 @@
   border-top: 1px solid var(--border-strong);
 }
 .doc-prose hr.ProseMirror-selectednode {
-  border-top-color: var(--ring);
+  border-top-color: var(--ring-strong);
 }
 
 /* Code blocks */
@@ -275,7 +275,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(156, 207, 214, 0.3);
+  background: var(--ring-subtle);
   pointer-events: none;
 }
 
@@ -331,7 +331,7 @@
   opacity: 1;
 }
 .doc-image.is-selected .doc-image-svg {
-  outline: 3px solid var(--ring);
+  outline: 2px solid var(--ring-strong);
   outline-offset: 3px;
 }
 .doc-image-skeleton {
