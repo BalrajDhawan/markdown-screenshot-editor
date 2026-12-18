@@ -10,5 +10,7 @@ export const versionsApi = {
       `/api/versions/${versionId}/restore`,
       { method: 'POST' },
     ),
-  previewUrl: (versionId: string) => `/api/versions/${versionId}/preview`,
+  /** With `focusImageId`, the preview opens scrolled to that (edited) figure. */
+  previewUrl: (versionId: string, focusImageId?: string) =>
+    `/api/versions/${versionId}/preview${focusImageId ? `#edited-${focusImageId}` : ''}`,
 };

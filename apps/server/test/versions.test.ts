@@ -108,6 +108,7 @@ describe('version history', () => {
     const html = (await t.app.inject({ url: `/api/versions/${latest.id}/preview` })).body;
     expect(html).toMatch(new RegExp(`class="figure figure-changed" data-image="${image.id}"`));
     expect(html).toContain('Edited in this version');
+    expect(html).toContain(`id="edited-${image.id}"`);
   });
 
   it('falls back to "Screenshot N" for images without alt text', async () => {

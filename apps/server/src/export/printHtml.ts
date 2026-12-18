@@ -308,7 +308,10 @@ function figure(
     const changed = options.highlightImageIds?.includes(id) ?? false;
     return el(
       'figure',
-      { className: changed ? ['figure', 'figure-changed'] : ['figure'], dataImage: id },
+      changed
+        ? // The id lets the app open the preview scrolled to this figure (#edited-<id>).
+          { className: ['figure', 'figure-changed'], dataImage: id, id: `edited-${id}` }
+        : { className: ['figure'], dataImage: id },
       [
         el(
           'div',

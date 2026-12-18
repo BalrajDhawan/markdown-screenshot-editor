@@ -100,7 +100,7 @@ export class ImageRepository {
   appendHistory(row: ImageHistoryRow): void {
     this.db
       .prepare(
-        `INSERT OR REPLACE INTO image_edit_history (image_id, edit_rev, edit_json, summary_json, created_at)
+        `INSERT INTO image_edit_history (image_id, edit_rev, edit_json, summary_json, created_at)
          VALUES (@image_id, @edit_rev, @edit_json, @summary_json, @created_at)`,
       )
       .run(row);

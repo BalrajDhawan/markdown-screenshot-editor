@@ -85,6 +85,7 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
   // back past the last save. Reloaded if the record is replaced (conflict).
   useEffect(() => {
     let live = true;
+    setPreviewing(null);
     setSavedStates(null);
     setHistoryError(null);
     imagesApi.history(record.id).then(
@@ -204,6 +205,8 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
     if (!previewing) return;
     dispatch({ type: 'commit', edit: previewing.edit });
     setPreviewing(null);
+    // The Restore button goes away with the preview bar; keep focus inside the dialog.
+    rootRef.current?.focus({ preventScroll: true });
     toast('Earlier state restored. Save to keep it, or undo.', { tone: 'success' });
   };
 
@@ -216,16 +219,18 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (confirmClose || editingTextId) return;
+      const mod = e.metaKey || e.ctrlKey;
       if (previewing) {
-        // The canvas is read-only while previewing; Esc goes back to editing.
-        if (e.key === 'Escape') {
+        // Read-only while previewing: Esc goes back to editing; editing shortcuts do nothing
+        // (and must not reach the browser, e.g. Ctrl+S "Save page").
+        const key = e.key.toLowerCase();
+        if (e.key === 'Escape' || (mod && ['s', 'z', 'y', 'enter'].includes(key))) {
           e.preventDefault();
           e.stopPropagation();
-          setPreviewing(null);
+          if (e.key === 'Escape') setPreviewing(null);
         }
         return;
       }
-      const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
       const inField = (e.target as HTMLElement).closest('input, textarea, select');
       if (mod && key === 'z') {
@@ -296,31 +301,34 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
       aria-label="Screenshot editor"
     >
       <header className="shot-toolbar">
-        <ToolPicker tool={tool} onTool={setTool} />
-        {tool === 'crop' ? (
-          <div className="shot-group">
-            <button
-              className="btn btn-sm btn-outline"
-              disabled={!edit.crop}
-              onClick={() => dispatch({ type: 'commit', edit: { ...edit, crop: null } })}
-            >
-              Reset crop
-            </button>
-            <button className="btn btn-sm btn-secondary" onClick={() => setTool('select')}>
-              Done <span className="kbd">Enter</span>
-            </button>
-          </div>
-        ) : (
-          <StyleControls kind={styleKind} style={style} onStyle={setStyle} />
-        )}
-        <HistoryControls
-          canUndo={canUndo(history)}
-          canRedo={canRedo(history)}
-          onUndo={() => dispatch({ type: 'undo' })}
-          onRedo={() => dispatch({ type: 'redo' })}
-          canDelete={Boolean(selected)}
-          onDelete={deleteSelected}
-        />
+        {/* Editing is paused while a saved state is previewed: the controls would act on hidden work. */}
+        <fieldset className="shot-edit-controls" disabled={Boolean(previewing)}>
+          <ToolPicker tool={tool} onTool={setTool} />
+          {tool === 'crop' ? (
+            <div className="shot-group">
+              <button
+                className="btn btn-sm btn-outline"
+                disabled={!edit.crop}
+                onClick={() => dispatch({ type: 'commit', edit: { ...edit, crop: null } })}
+              >
+                Reset crop
+              </button>
+              <button className="btn btn-sm btn-secondary" onClick={() => setTool('select')}>
+                Done <span className="kbd">Enter</span>
+              </button>
+            </div>
+          ) : (
+            <StyleControls kind={styleKind} style={style} onStyle={setStyle} />
+          )}
+          <HistoryControls
+            canUndo={canUndo(history)}
+            canRedo={canRedo(history)}
+            onUndo={() => dispatch({ type: 'undo' })}
+            onRedo={() => dispatch({ type: 'redo' })}
+            canDelete={Boolean(selected)}
+            onDelete={deleteSelected}
+          />
+        </fieldset>
         <div className="shot-spacer" />
         <button
           className={`btn btn-sm btn-ghost shot-history-toggle${showHistory ? ' is-on' : ''}`}
@@ -357,7 +365,7 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
         <button
           className="btn btn-primary"
           onClick={() => void save()}
-          disabled={saving}
+          disabled={saving || Boolean(previewing)}
           title={`Save (${shortcut('Mod+S')})`}
         >
           {saving ? 'Saving…' : 'Save'}
@@ -434,6 +442,7 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
             entries={savedStates}
             error={historyError}
             currentRev={record.editRev}
+            dirty={dirty}
             previewRev={previewing?.editRev ?? null}
             onPreview={preview}
             onClose={() => setShowHistory(false)}

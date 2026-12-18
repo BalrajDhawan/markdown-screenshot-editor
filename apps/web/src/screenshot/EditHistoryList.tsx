@@ -1,7 +1,7 @@
 import type { ImageHistoryEntry } from '@mse/shared';
 import { joinSummary } from '@mse/shared';
 import { Icon } from '../components/Icon';
-import { relativeTime } from '../lib/time';
+import { absoluteTime, relativeTime } from '../lib/time';
 
 interface Props {
   /** Saved states, oldest first; null while loading. */
@@ -9,6 +9,8 @@ interface Props {
   error: string | null;
   /** Rev the editor opened with (the latest save). */
   currentRev: number;
+  /** The canvas has unsaved changes (so it does not show the current save). */
+  dirty: boolean;
   previewRev: number | null;
   onPreview: (entry: ImageHistoryEntry | null) => void;
   onClose: () => void;
@@ -20,8 +22,7 @@ export function entryTitle(entry: ImageHistoryEntry): string {
   if (entry.source === 'copy')
     return entry.changes.length ? `Copied: ${lower(joinSummary(entry.changes, 2))}` : 'Copied';
   if (entry.source === 'version-restore') return 'Restored from document history';
-  if (entry.source === 'backfill')
-    return entry.changes.length ? joinSummary(entry.changes, 2) : 'Original screenshot';
+  if (entry.source === 'backfill') return 'Saved before history was kept';
   return entry.changes.length ? joinSummary(entry.changes, 2) : 'Saved without visible change';
 }
 
@@ -32,6 +33,7 @@ export function EditHistoryList({
   entries,
   error,
   currentRev,
+  dirty,
   previewRev,
   onPreview,
   onClose,
@@ -58,7 +60,10 @@ export function EditHistoryList({
         <ol className="shot-history-list">
           {newestFirst.map((entry) => {
             const current = entry.editRev === currentRev;
-            const active = previewRev === null ? current : entry.editRev === previewRev;
+            // The state the canvas shows right now, if it is one of these saves.
+            const active = previewRev === null ? current && !dirty : entry.editRev === previewRev;
+            const title = entryTitle(entry);
+            const full = entry.changes.join(', ');
             return (
               <li key={entry.editRev}>
                 <button
@@ -67,9 +72,12 @@ export function EditHistoryList({
                   title={entry.changes.join('\n') || undefined}
                   onClick={() => onPreview(entry)}
                 >
-                  <span className="shot-history-title">{entryTitle(entry)}</span>
+                  <span className="shot-history-title">{title}</span>
+                  {full && full !== title && <span className="sr-only">Changes: {full}.</span>}
                   <span className="shot-history-meta">
-                    {relativeTime(entry.createdAt)}
+                    <time dateTime={entry.createdAt} title={absoluteTime(entry.createdAt)}>
+                      {relativeTime(entry.createdAt)}
+                    </time>
                     {current && <span className="shot-history-current">Current</span>}
                   </span>
                 </button>

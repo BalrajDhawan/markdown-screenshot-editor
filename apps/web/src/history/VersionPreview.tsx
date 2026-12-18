@@ -42,7 +42,7 @@ export function VersionPreview({ version, onRestore, onClose }: Props) {
       <iframe
         className="version-preview-frame"
         title={`Preview of version from ${absoluteTime(version.createdAt)}`}
-        src={versionsApi.previewUrl(version.id)}
+        src={versionsApi.previewUrl(version.id, version.summary.changedImageIds[0])}
         sandbox=""
       />
       {confirming && (

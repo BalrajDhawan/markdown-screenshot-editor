@@ -57,6 +57,9 @@ describe('images API', () => {
       payload: { edit: { ...edit, crop: null }, baseEditRev: 0 },
     });
     expect(stale.statusCode).toBe(409);
+    // A rejected save leaves no trace in the history.
+    const entries = (await t.app.inject({ url: `/api/images/${img.id}/history` })).json().entries;
+    expect(entries.map((e: { editRev: number }) => e.editRev)).toEqual([0, 1]);
   });
 
   const arrow = (id: string, x: number) => ({

@@ -86,6 +86,11 @@ test('screenshot edits keep a history: undo past a save, restore an older state,
   await historyItems(page).filter({ hasText: 'Arrow added' }).click();
   await expect(page.locator('.shot-preview-bar')).toBeVisible();
   await expect(meta(page)).toContainText('2 annotations');
+  // Read-only while previewing: Save and the editing tools are paused, shortcuts do nothing.
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  await page.keyboard.press('Control+z');
+  await expect(meta(page)).toContainText('2 annotations');
   await page.getByRole('button', { name: 'Restore this' }).click();
   await expect(page.locator('.shot-preview-bar')).toBeHidden();
   await expect(meta(page)).toContainText('2 annotations');

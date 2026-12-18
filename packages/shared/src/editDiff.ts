@@ -59,7 +59,7 @@ function geometryChange(a: Annotation, b: Annotation): 'moved' | 'resized' | nul
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
 function styleChanged(a: Annotation, b: Annotation): boolean {
-  const skip = new Set<string>(['id', 'text', ...GEOMETRY_KEYS]);
+  const skip = new Set<string>(['id', 'text', 'fontSize', ...GEOMETRY_KEYS]);
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   for (const k of keys) {
     if (skip.has(k)) continue;
@@ -91,20 +91,22 @@ export function describeEditChanges(prev: ImageEdit, next: ImageEdit): EditChang
   for (const b of next.annotations) {
     const a = before.get(b.id);
     if (!a) continue;
-    // One entry per annotation, the most meaningful change first.
-    if (a.type === 'text' && b.type === 'text' && a.text !== b.text) {
-      changes.push({ kind: 'text', noun: 'Text', text: b.text });
-      continue;
+    // Every kind of change to an annotation is reported: text, geometry, style.
+    const noun = annotationNoun(b);
+    if (a.type === 'text' && b.type === 'text') {
+      if (a.text !== b.text) changes.push({ kind: 'text', noun: 'Text', text: b.text });
+      // A text's size is its font size: bigger text reads as "resized", not "restyled".
+      if (a.fontSize !== b.fontSize) changes.push({ kind: 'resized', noun });
     }
     const geometry = a.type === b.type ? geometryChange(a, b) : 'resized';
-    if (geometry) changes.push({ kind: geometry, noun: annotationNoun(b) });
-    else if (styleChanged(a, b)) changes.push({ kind: 'restyled', noun: annotationNoun(b) });
+    if (geometry) changes.push({ kind: geometry, noun });
+    if (styleChanged(a, b)) changes.push({ kind: 'restyled', noun });
   }
 
   const crop = cropChange(prev.crop, next.crop);
   if (crop) changes.push(crop);
 
-  // Stacking order matters for overlapping marks; report it only if nothing else explains it.
+  // Stacking order matters for overlapping marks: compare the order of the marks kept.
   const common = (list: Annotation[], other: Map<string, Annotation>) =>
     list.filter((a) => other.has(a.id)).map((a) => a.id);
   const orderBefore = common(prev.annotations, after);

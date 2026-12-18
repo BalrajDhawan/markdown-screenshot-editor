@@ -1,4 +1,3 @@
-import { EMPTY_EDIT, ImageEditSchema, summarizeEdit } from '@mse/shared';
 import type { Db } from './connection.js';
 
 /** SQL to execute, or a function for steps that need application logic (backfills). */
@@ -99,11 +98,10 @@ export const migrations: Migration[] = [
     const rows = db
       .prepare('SELECT id, edit_rev, edit_json, updated_at FROM images')
       .all() as Array<{ id: string; edit_rev: number; edit_json: string; updated_at: string }>;
-    for (const row of rows) {
-      const parsed = ImageEditSchema.safeParse(JSON.parse(row.edit_json));
-      const edit = parsed.success ? parsed.data : EMPTY_EDIT;
-      const summary = { source: 'backfill', changes: summarizeEdit(EMPTY_EDIT, edit) };
-      insert.run(row.id, row.edit_rev, row.edit_json, JSON.stringify(summary), row.updated_at);
-    }
+    // The current state is all that is known about earlier saves: it gets a neutral entry
+    // (no change list), so this step never depends on code that may change later.
+    const summary = JSON.stringify({ source: 'backfill', changes: [] });
+    for (const row of rows)
+      insert.run(row.id, row.edit_rev, row.edit_json, summary, row.updated_at);
   },
 ];

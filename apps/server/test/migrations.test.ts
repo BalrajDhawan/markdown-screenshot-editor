@@ -67,7 +67,7 @@ describe('migrations', () => {
     expect(JSON.parse(rows[0]!.edit_json)).toEqual(edit);
     expect(JSON.parse(rows[0]!.summary_json)).toEqual({
       source: 'backfill',
-      changes: ['Text added', 'Image cropped'],
+      changes: [],
     });
     db.close();
   });

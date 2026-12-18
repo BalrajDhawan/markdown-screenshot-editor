@@ -137,6 +137,21 @@ describe('screenshot editor history', () => {
       expect(s.past).toEqual([one]);
     });
 
+    it('seeds again after a reset (another tab saved; "Load theirs")', () => {
+      let s = run(initHistory(two), { type: 'seed', saved: [empty, one, two] });
+      s = run(s, { type: 'reset', edit: three }, { type: 'seed', saved: [empty, one, two, three] });
+      expect(s.past).toEqual([empty, one, two]);
+      expect(s.present).toEqual(three);
+    });
+
+    it('keeps the base of a gesture in progress when seeding', () => {
+      const moved = replaceAnnotation(two, translate(rect, 9, 9));
+      let s = run(initHistory(two), { type: 'beginGesture' }, { type: 'preview', edit: moved });
+      s = run(s, { type: 'seed', saved: [empty, one, two] }, { type: 'endGesture' });
+      expect(s.past).toEqual([empty, one, two]);
+      expect(s.present).toEqual(moved);
+    });
+
     it('lets an undone state be committed again as a new step (history is not rewritten)', () => {
       let s = run(initHistory(two), { type: 'seed', saved: [empty, one, two] });
       s = run(s, { type: 'undo' }, { type: 'commit', edit: removeAnnotation(one, 'a') });

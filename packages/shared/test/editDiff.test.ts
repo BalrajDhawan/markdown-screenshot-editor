@@ -106,6 +106,22 @@ describe('summarizeEdit', () => {
     ]);
   });
 
+  it('reports every kind of change to one annotation', () => {
+    const movedRed = { ...rect('r'), x: 50, stroke: '#ff0000' } as Annotation;
+    expect(summarizeEdit(edit([rect('r')]), edit([movedRed]))).toEqual([
+      'Rectangle moved',
+      'Rectangle restyled',
+    ]);
+    const t = text('t', 'Old');
+    const movedText = { ...t, x: 40, text: 'New' } as Annotation;
+    expect(summarizeEdit(edit([t]), edit([movedText]))).toEqual([
+      'Text changed to "New"',
+      'Text moved',
+    ]);
+    const bigger = { ...t, fontSize: 40 } as Annotation;
+    expect(summarizeEdit(edit([t]), edit([bigger]))).toEqual(['Text resized']);
+  });
+
   it('combines several kinds of change in a stable order', () => {
     const before = edit([arrow('a'), rect('r')]);
     const after = edit([{ ...arrow('a', 90) }, blur('b')], { x: 1, y: 1, width: 5, height: 5 });
