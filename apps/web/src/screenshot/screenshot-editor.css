@@ -87,8 +87,14 @@
   color: var(--ink);
   font-weight: 600;
 }
+.shot-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
 .shot-stage {
   position: relative;
+  min-width: 0;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -150,4 +156,108 @@
 }
 .shot-overlay:focus {
   outline: none;
+}
+
+.shot-stage.is-previewing .shot-interaction {
+  pointer-events: none;
+}
+.shot-stage.is-previewing .shot-canvas {
+  box-shadow:
+    0 0 0 2px var(--olive-2),
+    0 18px 40px -18px rgba(28, 26, 22, 0.35);
+}
+.shot-history-toggle.is-on {
+  background: var(--paper-3);
+}
+
+/* Saved states of this screenshot */
+.shot-history {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 272px;
+  min-height: 0;
+  border-left: 1px solid var(--hairline);
+  background: var(--paper);
+}
+.shot-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 8px 16px;
+}
+.shot-history-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.shot-history-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 8px;
+  overflow-y: auto;
+  list-style: none;
+}
+.shot-history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.shot-history-item:hover {
+  background: var(--paper-2);
+}
+.shot-history-item.is-active {
+  background: var(--paper-3);
+}
+.shot-history-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.shot-history-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.shot-history-current {
+  padding: 0 8px;
+  border-radius: 9999px;
+  background: var(--sage);
+  color: var(--olive);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.shot-history-empty,
+.shot-history-hint {
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.shot-history-hint {
+  border-top: 1px solid var(--hairline);
+  padding: 12px 16px;
+}
+@media (max-width: 720px) {
+  .shot-history {
+    position: absolute;
+    top: 56px;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.08);
+  }
 }

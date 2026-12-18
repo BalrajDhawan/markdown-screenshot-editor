@@ -28,7 +28,10 @@ const REASON_LABEL: Record<Version['reason'], string> = {
 };
 
 export function versionTitle(v: Version): string {
-  return v.reason === 'manual' && v.label ? v.label : REASON_LABEL[v.reason];
+  // Manual versions carry the user's name; screenshot saves name the image and the change.
+  return (v.reason === 'manual' || v.reason === 'image-edit') && v.label
+    ? v.label
+    : REASON_LABEL[v.reason];
 }
 
 function dayLabel(iso: string): string {

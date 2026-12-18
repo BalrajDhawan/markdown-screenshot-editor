@@ -137,6 +137,27 @@ export const ImageRecordSchema = z.object({
 });
 export type ImageRecord = z.infer<typeof ImageRecordSchema>;
 
+/** Where a saved image state came from. */
+export const ImageHistorySourceSchema = z.enum([
+  'upload',
+  'copy',
+  'edit',
+  'version-restore',
+  'backfill',
+]);
+export type ImageHistorySource = z.infer<typeof ImageHistorySourceSchema>;
+
+/** One saved state of an image placement (`GET /api/images/:id/history`). */
+export const ImageHistoryEntrySchema = z.object({
+  editRev: z.number().int().nonnegative(),
+  edit: ImageEditSchema,
+  /** Human summary of the change from the previous saved state. */
+  changes: z.array(z.string()),
+  source: ImageHistorySourceSchema,
+  createdAt: z.string(),
+});
+export type ImageHistoryEntry = z.infer<typeof ImageHistoryEntrySchema>;
+
 export const SaveImageEditSchema = z.object({
   edit: ImageEditSchema,
   baseEditRev: z.number().int().nonnegative(),
@@ -184,6 +205,8 @@ export const VersionSummarySchema = z.object({
   imagesAdded: z.number().int(),
   imagesRemoved: z.number().int(),
   imagesEdited: z.number().int(),
+  /** Images whose edit changed since the previous version (for preview highlighting). */
+  changedImageIds: z.array(z.string()),
 });
 export type VersionChangeSummary = z.infer<typeof VersionSummarySchema>;
 

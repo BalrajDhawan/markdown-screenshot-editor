@@ -19,6 +19,17 @@ export interface ImageRow {
   updated_at: string;
 }
 
+export interface ImageHistoryRow {
+  image_id: string;
+  edit_rev: number;
+  edit_json: string;
+  summary_json: string;
+  created_at: string;
+}
+
+/** Saved states kept per image; older ones are pruned. */
+export const IMAGE_HISTORY_LIMIT = 100;
+
 export type ImageWithAsset = ImageRow & Pick<AssetRow, 'mime' | 'width' | 'height'>;
 
 export class AssetRepository {
@@ -80,6 +91,30 @@ export class ImageRepository {
         )
         .run(editJson, updatedAt, id, baseEditRev).changes === 1
     );
+  }
+
+  transaction<T>(fn: () => T): T {
+    return this.db.transaction(fn)();
+  }
+
+  appendHistory(row: ImageHistoryRow): void {
+    this.db
+      .prepare(
+        `INSERT OR REPLACE INTO image_edit_history (image_id, edit_rev, edit_json, summary_json, created_at)
+         VALUES (@image_id, @edit_rev, @edit_json, @summary_json, @created_at)`,
+      )
+      .run(row);
+    this.db
+      .prepare('DELETE FROM image_edit_history WHERE image_id = ? AND edit_rev <= ?')
+      .run(row.image_id, row.edit_rev - IMAGE_HISTORY_LIMIT);
+  }
+
+  /** Saved states, oldest first. */
+  listHistory(imageId: string): ImageHistoryRow[] {
+    return this.db
+      .prepare('SELECT * FROM image_edit_history WHERE image_id = ? ORDER BY edit_rev DESC LIMIT ?')
+      .all(imageId, IMAGE_HISTORY_LIMIT)
+      .reverse() as ImageHistoryRow[];
   }
 
   /** Unconditional write, used by version restore. */

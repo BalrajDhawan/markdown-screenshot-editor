@@ -79,6 +79,10 @@
   background: var(--warn-soft);
   color: var(--ink);
 }
+.banner-info {
+  background: var(--sage);
+  color: var(--ink);
+}
 .doc-scroll {
   flex: 1;
   min-height: 0;

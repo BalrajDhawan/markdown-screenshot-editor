@@ -1,8 +1,14 @@
+import { EMPTY_EDIT, ImageEditSchema, summarizeEdit } from '@mse/shared';
+import type { Db } from './connection.js';
+
+/** SQL to execute, or a function for steps that need application logic (backfills). */
+export type Migration = string | ((db: Db) => void);
+
 /**
- * Ordered migrations. Each entry runs once; `PRAGMA user_version` records progress.
- * Append new migrations; never edit a released one.
+ * Ordered migrations. Each entry runs once, in a transaction; `PRAGMA user_version`
+ * records progress. Append new migrations; never edit a released one.
  */
-export const migrations: string[] = [
+export const migrations: Migration[] = [
   `
   CREATE TABLE documents (
     id TEXT PRIMARY KEY,
@@ -75,4 +81,29 @@ export const migrations: string[] = [
     value TEXT NOT NULL
   );
   `,
+  // 2: per-image edit history. Backfills each image's current state as its first entry.
+  (db) => {
+    db.exec(`
+      CREATE TABLE image_edit_history (
+        image_id TEXT NOT NULL REFERENCES images(id) ON DELETE CASCADE,
+        edit_rev INTEGER NOT NULL,
+        edit_json TEXT NOT NULL,
+        summary_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (image_id, edit_rev)
+      ) WITHOUT ROWID;
+    `);
+    const insert = db.prepare(
+      'INSERT INTO image_edit_history (image_id, edit_rev, edit_json, summary_json, created_at) VALUES (?, ?, ?, ?, ?)',
+    );
+    const rows = db
+      .prepare('SELECT id, edit_rev, edit_json, updated_at FROM images')
+      .all() as Array<{ id: string; edit_rev: number; edit_json: string; updated_at: string }>;
+    for (const row of rows) {
+      const parsed = ImageEditSchema.safeParse(JSON.parse(row.edit_json));
+      const edit = parsed.success ? parsed.data : EMPTY_EDIT;
+      const summary = { source: 'backfill', changes: summarizeEdit(EMPTY_EDIT, edit) };
+      insert.run(row.id, row.edit_rev, row.edit_json, JSON.stringify(summary), row.updated_at);
+    }
+  },
 ];

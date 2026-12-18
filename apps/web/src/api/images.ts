@@ -1,8 +1,10 @@
-import type { ImageEdit, ImageRecord } from '@mse/shared';
+import type { ImageEdit, ImageHistoryEntry, ImageRecord } from '@mse/shared';
 import { ApiError, api, clientId } from './client';
 
 export const imagesApi = {
   meta: (id: string) => api<ImageRecord>(`/api/images/${id}/meta`),
+  /** Saved states of the image, oldest first. */
+  history: (id: string) => api<{ entries: ImageHistoryEntry[] }>(`/api/images/${id}/history`),
   saveEdit: (id: string, edit: ImageEdit, baseEditRev: number, documentId: string) =>
     api<ImageRecord>(`/api/images/${id}/edit`, {
       method: 'PUT',

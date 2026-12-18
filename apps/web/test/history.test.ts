@@ -104,4 +104,44 @@ describe('screenshot editor history', () => {
     s = run(s, { type: 'undo' });
     expect(s.present.annotations).toHaveLength(1);
   });
+
+  describe('seeding from saved states', () => {
+    const one = addAnnotation(empty, rect);
+    const two = addAnnotation(one, { ...rect, id: 'b' });
+    const three = setCrop(two, { x: 0, y: 0, width: 400, height: 300 }, image);
+
+    it('undoes back past the last save and redoes forward again', () => {
+      // Saved revs: empty -> one -> two -> three (the editor opened at three).
+      let s = run(initHistory(three), { type: 'seed', saved: [empty, one, two, three] });
+      expect(s.past).toEqual([empty, one, two]);
+      s = run(s, { type: 'undo' }, { type: 'undo' }, { type: 'undo' });
+      expect(s.present).toEqual(empty);
+      expect(canUndo(s)).toBe(false);
+      s = run(s, { type: 'redo' }, { type: 'redo' });
+      expect(s.present).toEqual(two);
+      expect(canRedo(s)).toBe(true);
+    });
+
+    it('keeps edits made before the saved states arrived on top of them', () => {
+      const moved = replaceAnnotation(two, translate(rect, 5, 5));
+      let s = run(initHistory(two), { type: 'commit', edit: moved });
+      s = run(s, { type: 'seed', saved: [empty, one, two] });
+      expect(s.past).toEqual([empty, one, two]);
+      expect(s.present).toEqual(moved);
+    });
+
+    it('collapses repeated saved states and seeds only once', () => {
+      let s = run(initHistory(two), { type: 'seed', saved: [one, one, two, two] });
+      expect(s.past).toEqual([one]);
+      s = run(s, { type: 'seed', saved: [empty, one, two] });
+      expect(s.past).toEqual([one]);
+    });
+
+    it('lets an undone state be committed again as a new step (history is not rewritten)', () => {
+      let s = run(initHistory(two), { type: 'seed', saved: [empty, one, two] });
+      s = run(s, { type: 'undo' }, { type: 'commit', edit: removeAnnotation(one, 'a') });
+      expect(s.past).toEqual([empty, one]);
+      expect(s.future).toEqual([]);
+    });
+  });
 });
