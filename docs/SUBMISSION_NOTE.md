@@ -30,6 +30,15 @@ The three samples are imported on first start.
   version. Real-time co-editing (Yjs) was out of scope.
 - **Versions are full snapshots** of text plus image edits. They are small because assets are
   shared. Restore never destroys anything and can be undone.
+- **Every screenshot save is kept, and undo reaches past it.** Each image has an append-only
+  history (last 100 saves) with stored change summaries ("Blur added", "Arrow moved"). The
+  screenshot editor seeds undo from it and lists it beside the canvas, where any save can be
+  previewed and restored as a new, undoable step. Image-edit versions of the document are
+  labelled with the screenshot's name and the change, and the preview outlines that image.
+- **Theme in one file.** The UI follows the logged-in Trupeer app: white canvas, warm grey
+  sidebar, black primary actions, green only as an accent, rounded shapes. All values are
+  semantic tokens in `tokens.css`. Inter is used throughout and the serif only for page
+  titles. Instrument Serif stands in for the licensed Kalice. The PDF uses the same values.
 
 **Live demo:** https://markdown-screenshot-editor.onrender.com
 
@@ -80,7 +89,12 @@ For the real behaviour, run it locally with one command (`docker compose up --bu
   buttons and an overlay history panel, but the screenshot editor is built for a mouse.
 - Heading-height estimates for page fitting are deliberately conservative. A figure under
   several long headings can be printed a little smaller than strictly necessary.
-- No UI for image alt text or captions; pasted screenshots get an empty alt.
+- No UI for image alt text or captions; pasted screenshots get an empty alt, so their history
+  labels fall back to "Screenshot N".
+- Screenshot history keeps the last 100 saves per image; older ones are pruned. Images edited
+  before this history existed start with a single "Saved before history was kept" entry.
+- The preview and restore flow in the screenshot editor is covered by an e2e test, not by a
+  component test.
 
 ## What I would do next
 

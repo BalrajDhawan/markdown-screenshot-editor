@@ -9,13 +9,17 @@ text and screenshots.
 
 ![Editor](docs/images/editor.png)
 
-| Screenshot editor | Export tray |
+| Screenshot editor, with its saved states on the right | Previewing an earlier saved state |
 | --- | --- |
-| ![Screenshot editor](docs/images/screenshot-editor.png) | ![Export tray](docs/images/export-tray.png) |
+| ![Screenshot editor](docs/images/screenshot-editor.png) | ![Screenshot history](docs/images/screenshot-history.png) |
 
-| Version history | Exported PDF (sample 3, with blur, callouts and crop) |
+| Version history (the edited screenshot is highlighted) | Exported PDF (sample 3, with blur, callouts and crop) |
 | --- | --- |
 | ![History](docs/images/history.png) | ![PDF pages](docs/images/pdf-pages.png) |
+
+| Export tray |
+| --- |
+| ![Export tray](docs/images/export-tray.png) |
 
 ## Quick start
 
@@ -122,6 +126,12 @@ profile and logs `Export profile: low-memory …`. Any environment variable stil
   stroke and font sizes, zoom, nudging with arrow keys, undo/redo for every operation.
 - The original image is never modified. Reopening a document shows every annotation as an
   editable object and the crop as adjustable.
+- Every save of a screenshot is kept (the last 100 per image). Undo keeps going back past
+  earlier saves, even after closing the editor or reloading the page, and redo goes forward
+  again. A History list beside the canvas shows each save with what changed ("Blur added",
+  "Arrow moved", "Text changed to "Pay now"", "Crop reset"). Clicking one previews it;
+  "Restore this" applies it as a new step that can be undone. Saving never rewrites earlier
+  saves, and restoring a screenshot never touches the document text.
 
 **PDF export**
 - Export runs in the background, so you can keep typing. The tray shows queue position and
@@ -134,7 +144,9 @@ profile and logs `Export profile: low-memory …`. Any environment variable stil
 - Versions are saved automatically after a pause in writing, after screenshot edits, around
   restores, and on demand with an optional name.
 - Each version shows what changed (words added and removed, screenshots added, removed or
-  edited). A read-only preview shows exactly what was saved. Restore is non-destructive and
+  edited). Versions created by a screenshot save name the screenshot and the change, for
+  example "Checkout screenshot: blur added, crop changed". A read-only preview shows exactly
+  what was saved and outlines the screenshot that changed. Restore is non-destructive and
   can be undone.
 
 ## How the hard cases are handled
@@ -153,18 +165,20 @@ profile and logs `Export profile: low-memory …`. Any environment variable stil
 ## Tests
 
 ```bash
-npm run typecheck && npm run lint && npm test   # 89 unit and integration tests
-npm run build && npm run test:e2e               # 9 Playwright end-to-end tests
+npm run typecheck && npm run lint && npm test   # 116 unit and integration tests
+npm run build && npm run test:e2e               # 10 Playwright end-to-end tests
 npm run test:load                               # 20 concurrent exports
 npm run check:pdf -- path/to/file.pdf           # pages, images per page, split images, orphaned headings
 ```
 
-- Unit and integration: markdown round trip on all samples, the screenshot edit model and
-  undo/redo reducer, autosave (debounce, conflicts, offline), document/image/version APIs,
+- Unit and integration: markdown round trip on all samples, the screenshot edit model,
+  undo/redo reducer and its seeding from saved states, edit change summaries, image edit
+  history (dedupe, cap, copies, restores, migration backfill), version labels, autosave (debounce, conflicts, offline), document/image/version APIs,
   the export queue (cache, coalescing, ordering, retries, crash recovery, 429s), cache keys,
   and a real Chromium render of every sample (byte-identical repeats, hard-case checks).
 - End to end: inline markdown and reload, slash menu, offline edits, paste + annotate +
-  crop + reload + edit again, export while typing with PDF checks, identical repeat exports,
+  crop + reload + edit again, screenshot history (undo past a save, preview and restore an
+  older save, reload), export while typing with PDF checks, identical repeat exports,
   version save / preview / restore / undo.
 - CI (GitHub Actions) runs all of the above on every push.
 

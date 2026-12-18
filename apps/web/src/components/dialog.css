@@ -5,31 +5,35 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(28, 26, 22, 0.35);
+  background: var(--overlay);
   animation: fade-in 120ms var(--ease);
 }
 .dialog {
   width: min(420px, calc(100vw - 32px));
-  padding: 22px 22px 18px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
   box-shadow: var(--shadow-panel);
 }
 .dialog h2 {
   margin: 0 0 8px;
-  font-family: var(--font-serif);
-  font-size: 24px;
-  font-weight: 400;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .dialog p {
   margin: 0 0 20px;
-  color: var(--ink-2);
+  color: var(--foreground-secondary);
 }
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+.dialog-actions .btn {
+  height: 36px;
+  padding: 0 16px;
 }
 @keyframes fade-in {
   from {
@@ -64,12 +68,12 @@
   justify-content: space-between;
   gap: 12px;
   padding: 5px 0;
-  border-bottom: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--border-subtle);
   font-size: 13px;
 }
 .shortcut-row dd {
   margin: 0;
-  color: var(--ink-2);
+  color: var(--foreground-secondary);
   text-align: right;
 }
 .shortcut-row .kbd {

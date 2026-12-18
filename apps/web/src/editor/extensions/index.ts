@@ -34,7 +34,7 @@ export function createExtensions({ documentId, onOpenLink }: ExtensionOptions): 
       codeBlock: false,
       underline: false,
       heading: { levels: [1, 2, 3, 4, 5, 6] },
-      dropcursor: { color: '#4C5D44', width: 2 },
+      dropcursor: { color: '#171717', width: 2 },
       link: {
         openOnClick: false,
         autolink: true,

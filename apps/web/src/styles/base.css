@@ -12,8 +12,8 @@ body,
 }
 
 body {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--background);
+  color: var(--foreground);
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.5;
@@ -39,12 +39,16 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: var(--sage);
+  background: rgba(156, 207, 214, 0.45);
+}
+
+::placeholder {
+  color: var(--placeholder);
 }
 
 .sr-only {
@@ -80,37 +84,52 @@ button {
   cursor: default;
 }
 .btn-primary {
-  background: var(--olive);
-  color: var(--paper);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 .btn-primary:hover:not(:disabled) {
-  background: var(--olive-hover);
+  background: var(--primary-hover);
 }
 .btn-secondary {
-  background: var(--sage);
-  color: var(--ink);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
 }
 .btn-secondary:hover:not(:disabled) {
-  background: var(--sage-hover);
+  background: var(--secondary-hover);
 }
 .btn-outline {
-  border-color: var(--hairline-strong);
-  background: var(--surface);
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--secondary-foreground);
+  box-shadow: var(--shadow-sm);
 }
 .btn-outline:hover:not(:disabled) {
-  border-color: var(--ink-2);
+  background: var(--muted);
+}
+.btn-ghost {
+  color: var(--foreground-secondary);
 }
 .btn-ghost:hover:not(:disabled) {
-  background: var(--paper-2);
+  background: var(--muted);
+  color: var(--foreground);
 }
 .btn-danger {
-  background: var(--danger);
-  color: #fff;
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+}
+.btn-danger:hover:not(:disabled) {
+  background: var(--destructive-hover);
 }
 .btn-sm {
-  height: 26px;
-  padding: 0 8px;
+  height: 28px;
+  padding: 0 10px;
   font-size: 12px;
+}
+.btn-lg {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: var(--radius-lg);
+  font-size: 14px;
 }
 .icon-btn {
   display: inline-flex;
@@ -122,15 +141,15 @@ button {
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: transparent;
-  color: var(--ink-2);
+  color: var(--foreground-secondary);
 }
 .icon-btn:hover:not(:disabled) {
-  background: var(--paper-2);
-  color: var(--ink);
+  background: var(--muted);
+  color: var(--foreground);
 }
 .icon-btn[aria-pressed='true'] {
-  background: var(--sage);
-  color: var(--ink);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 .icon-btn:disabled {
   opacity: 0.35;
@@ -141,10 +160,10 @@ button {
   display: inline-block;
   min-width: 18px;
   padding: 0 4px;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--muted-foreground);
   font-family: var(--font-sans);
   font-size: 11px;
   line-height: 16px;
@@ -152,20 +171,42 @@ button {
 }
 
 .input {
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--hairline-strong);
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--input);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
   outline: none;
 }
+.input::placeholder {
+  color: var(--placeholder);
+}
 .input:focus {
-  border-color: var(--olive);
-  box-shadow: 0 0 0 3px rgba(76, 93, 68, 0.15);
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px rgba(156, 207, 214, 0.35);
+}
+
+/* Small rounded label: status, counts, "Current". */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--muted);
+  color: var(--foreground-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pill-accent {
+  background: var(--accent-subtle);
+  color: var(--accent-emphasis);
 }
 
 .eyebrow {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -174,7 +215,7 @@ button {
 
 .skeleton {
   border-radius: var(--radius);
-  background: linear-gradient(90deg, var(--paper-2) 0%, var(--paper-3) 50%, var(--paper-2) 100%);
+  background: linear-gradient(90deg, var(--muted) 0%, var(--muted-warm) 50%, var(--muted) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }

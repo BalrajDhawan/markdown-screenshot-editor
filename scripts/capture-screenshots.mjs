@@ -53,12 +53,21 @@ try {
   await sleep(600);
   await shot('editor');
 
-  // 2. Screenshot editor with redaction and callouts
+  // 2. Screenshot editor with redaction and callouts, saved in two steps so the
+  //    History list has entries.
   const billing = page.locator('.doc-image-button').last();
-  await billing.scrollIntoViewIfNeeded();
-  await billing.click();
-  await page.waitForSelector('.shot-canvas');
-  const box = await page.locator('.shot-interaction').boundingBox();
+  const openEditor = async () => {
+    await billing.scrollIntoViewIfNeeded();
+    await billing.click();
+    await page.waitForSelector('.shot-canvas');
+    await page.waitForSelector('.shot-history-item');
+    await sleep(200);
+  };
+  const saveEditor = async () => {
+    await page.keyboard.press('Control+s');
+    await page.waitForSelector('.shot-overlay', { state: 'detached' });
+  };
+  let box;
   const at = (fx, fy) => [box.x + box.width * fx, box.y + box.height * fy];
   const drag = async (key, a, b) => {
     await page.keyboard.press(key);
@@ -67,9 +76,14 @@ try {
     await page.mouse.move(...at(...b), { steps: 8 });
     await page.mouse.up();
   };
+  await openEditor();
+  box = await page.locator('.shot-interaction').boundingBox();
   await drag('b', [0.135, 0.235], [0.43, 0.345]);
   await drag('b', [0.135, 0.42], [0.43, 0.48]);
   await drag('b', [0.135, 0.71], [0.33, 0.75]);
+  await saveEditor();
+  await openEditor();
+  box = await page.locator('.shot-interaction').boundingBox();
   await drag('r', [0.6, 0.585], [0.97, 0.66]);
   await drag('a', [0.5, 0.8], [0.6, 0.66]);
   await page.keyboard.press('t');
@@ -80,7 +94,16 @@ try {
   await page.locator('[data-hit]').nth(3).click();
   await sleep(300);
   await shot('screenshot-editor');
-  await page.keyboard.press('Control+s');
+  await saveEditor();
+
+  // 2b. Previewing an earlier saved state from the History list
+  await openEditor();
+  await page.locator('.shot-history-item').nth(1).click();
+  await page.waitForSelector('.shot-preview-bar');
+  await sleep(300);
+  await shot('screenshot-history');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   await page.waitForSelector('.shot-overlay', { state: 'detached' });
 
   // 3. Export tray (one ready, one running)
@@ -100,7 +123,11 @@ try {
   await page.waitForSelector('.doc-prose h1');
   await page.getByRole('button', { name: 'History' }).click();
   await page.waitForSelector('.history-item');
-  await page.locator('.history-item').last().click();
+  // The latest screenshot save: labelled with the image and the change, highlighted in the preview.
+  await page
+    .locator('.history-item', { has: page.locator('.history-item-title', { hasText: /: / }) })
+    .first()
+    .click();
   await page.waitForSelector('.version-preview-frame');
   await sleep(1200);
   await shot('history');
@@ -129,7 +156,7 @@ try {
       '-geometry',
       '+12+12',
       '-background',
-      '#F3ECE0',
+      '#F5F5F5',
       `${OUT}/pdf-pages.png`,
     ]);
   } catch {

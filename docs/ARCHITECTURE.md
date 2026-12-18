@@ -57,15 +57,17 @@ supervised worker process for exports. Everything persistent lives in `./data`.
 | `packages/shared/src/schemas.ts` | zod schemas and types: documents, image edits and annotations, export jobs, versions |
 | `packages/shared/src/markdown` | The markdown dialect (`config.ts`), ProseMirror JSON ⇄ mdast (`parse.ts`, `serialize.ts`), image URL helpers |
 | `packages/shared/src/render` | `renderEditedImage` (the single source of truth for how an edited image looks), SVG tree and geometry |
+| `packages/shared/src/editDiff.ts` | Human summaries of the change between two image edits (history list, version labels) |
 | `packages/shared/src/fonts.ts`, `packages/shared/fonts` | The bundled font files and the one list of faces used everywhere |
 | `apps/server/src/db` | Schema migrations and one repository class per table (the only place SQL appears) |
 | `apps/server/src/services` | Documents, images, import, versions, version scheduler, event bus |
 | `apps/server/src/images` | Asset store (content addressed), raster preparation, flattener |
 | `apps/server/src/export` | Snapshot and cache key, print HTML, queue, rate limiter, worker client; `worker/` runs in the child process |
-| `apps/server/assets/print.css` | Print stylesheet (mirrors the editor's typography) |
+| `apps/server/assets/print.css` | Print stylesheet (mirrors the editor's typography and the theme's token values) |
 | `apps/web/src/document` | One open document: loading and local-buffer reconciliation, top bar, recovery banners, shortcuts |
 | `apps/web/src/editor` | TipTap setup, node views, slash menu, menus, upload handling |
-| `apps/web/src/screenshot` | Screenshot editor: pure model, undo/redo reducer, canvas, layers |
+| `apps/web/src/screenshot` | Screenshot editor: pure model, undo/redo reducer (seeded from saved states), canvas, layers, History list |
+| `apps/web/src/styles/tokens.css` | The theme: every colour, radius, font and shadow as semantic tokens |
 | `apps/web/src/persistence` | Autosave engine (`DocumentSync`) and write-ahead buffer |
 | `apps/web/src/exports`, `apps/web/src/history` | Export tray, history panel and preview |
 
@@ -76,6 +78,7 @@ erDiagram
   documents ||--o{ versions : has
   documents ||--o{ export_jobs : "exported as"
   assets ||--o{ images : "placed as"
+  images ||--o{ image_edit_history : "saved as"
   documents {
     text id PK "doc_…"
     text title
@@ -100,6 +103,13 @@ erDiagram
     text edit_json
     int edit_rev "compare-and-swap on edit save"
   }
+  image_edit_history {
+    text image_id PK "with edit_rev"
+    int edit_rev PK
+    text edit_json "the saved edit"
+    text summary_json "source + human change list"
+    text created_at
+  }
   versions {
     text id PK "ver_…"
     text document_id FK
@@ -108,7 +118,7 @@ erDiagram
     text snapshot_hash "dedupe"
     text markdown
     text images_json "image id -> asset sha + edit"
-    text summary_json "words/images added, removed, edited"
+    text summary_json "words/images added, removed, edited; changed image ids"
   }
   export_jobs {
     text id PK "exp_…"
@@ -178,10 +188,26 @@ on an older revision is offered to the user.
    `editRev`). The document becomes read-only while the overlay is open.
 2. All changes go through a pure reducer (`screenshot/history.ts`). A drag previews
    many states but records one undo entry.
+   When the overlay opens it also fetches `GET /api/images/:id/history` (saved states,
+   oldest first) and seeds the reducer's undo stack with them, underneath any steps
+   already taken, so undo continues past the last save. The same list feeds the History
+   panel: clicking an entry shows that state read-only (editing controls and Save are
+   paused); "Restore this" commits it as an ordinary, undoable step.
 3. Save sends `PUT /api/images/:id/edit {edit, baseEditRev, documentId}`. The server
-   clamps the crop, stores the edit, bumps `edit_rev`, and the version scheduler records
-   an `image-edit` version. A stale `baseEditRev` returns 409 with the current record.
+   clamps the crop; if the result equals the stored edit, nothing changes (no new rev,
+   history row or version). Otherwise, in one transaction, it compare-and-swaps the edit,
+   bumps `edit_rev` and appends an `image_edit_history` row whose summary is computed by
+   `packages/shared/src/editDiff.ts` (previous edit vs new edit); rows beyond the last 100
+   per image are pruned. A stale `baseEditRev` returns 409 with the current record and
+   writes nothing. The version scheduler then records an `image-edit` version labelled
+   with the screenshot's alt text (or "Screenshot N" by position) and the change summary;
+   its summary lists the changed image ids, which the version preview outlines and scrolls
+   to (`#edited-<id>`).
 4. The client cache is updated and every view of that image re-renders.
+
+Uploads write rev 0 ("Original screenshot"), copies start their own history from the copied
+state, and a document version restore appends a `version-restore` row. Migration 2 created
+the table and gave every existing image one neutral row for its current state.
 
 ### Export job lifecycle
 

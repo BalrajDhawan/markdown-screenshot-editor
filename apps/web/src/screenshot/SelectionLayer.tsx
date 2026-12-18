@@ -13,7 +13,7 @@ interface Props {
   bounds: (a: Annotation) => Rect;
 }
 
-const ACCENT = '#4C5D44';
+const ACCENT = '#171717';
 
 /**
  * Invisible hit targets for every annotation plus the selection chrome.
@@ -130,7 +130,7 @@ function Handle({
       y={y - size / 2}
       width={size}
       height={size}
-      fill="#FFFDF7"
+      fill="#FFFFFF"
       stroke={ACCENT}
       strokeWidth={px(1.5)}
       style={{ cursor }}

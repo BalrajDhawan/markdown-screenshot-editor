@@ -4,9 +4,10 @@
   bottom: 20px;
   z-index: 400;
   width: 340px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
   box-shadow: var(--shadow-panel);
   animation: tray-in 160ms var(--ease);
 }
@@ -21,11 +22,11 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 40px;
-  padding: 0 12px;
+  height: 44px;
+  padding: 0 14px;
   border: 0;
   background: none;
-  color: var(--ink);
+  color: var(--foreground);
   font-size: 13px;
   font-weight: 600;
   text-align: left;
@@ -41,17 +42,17 @@
   margin: 0;
   padding: 0 0 6px;
   overflow-y: auto;
-  border-top: 1px solid var(--hairline);
+  border-top: 1px solid var(--border);
   list-style: none;
 }
 .export-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 8px 10px 12px;
+  padding: 10px 10px 10px 14px;
 }
 .export-row + .export-row {
-  border-top: 1px solid var(--hairline);
+  border-top: 1px solid var(--border-subtle);
 }
 .export-row-main {
   display: flex;
@@ -68,24 +69,26 @@
   white-space: nowrap;
 }
 .export-row-status {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .export-row.is-failed .export-row-status {
-  color: var(--danger);
+  color: var(--destructive);
 }
 .export-progress {
-  height: 3px;
+  height: 4px;
   margin-top: 6px;
   overflow: hidden;
-  background: var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--muted);
 }
 .export-progress > div {
   height: 100%;
-  background: var(--olive);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
   transition: width 300ms var(--ease);
 }
 .export-row.is-queued .export-progress > div {
-  background: var(--hairline-strong);
+  background: var(--border-strong);
 }

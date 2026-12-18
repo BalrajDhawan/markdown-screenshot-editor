@@ -314,3 +314,63 @@ The Docker image uses the official Playwright image (so Chromium and its system 
 the Playwright version) and installs a compiler in the build stage only, because the image's
 Node 24 has no prebuilt `better-sqlite3` binary on every npm version. The runtime stage has no
 build tools.
+
+## 22. Design language: Trupeer's product app, as semantic tokens
+
+**Decision.** The UI follows the design language of the logged-in Trupeer app, not its
+marketing site. It uses a white content canvas, a warm light-grey sidebar (`#F8F7F4`) with a
+rounded active item, near-black text and primary buttons (`#171717`, hover `#262626`), and
+light-grey secondary buttons (`#F5F5F5`, hover `#E6E6E6`). Borders are `#E6E6E6`, text greys
+`#525252` / `#737373`, and placeholders `#A3A3A3`. Green is an accent only: `#87A860`, with
+`#E5F0D7` for subtle fills, `#446229` / `#3D6D07` for text and emphasis, and `#F4F8ED` for
+banners. The radius is 8px, cards and large buttons use 12 to 16px, and pills are fully
+rounded. The focus ring is `#9CCFD6`, and the destructive red uses shadcn's defaults. The
+values were taken from the logged-in app's styles.
+
+All of these live in one file, `apps/web/src/styles/tokens.css`, as semantic tokens:
+`--background`, `--surface`, `--card`, `--foreground`, `--primary`, `--secondary`,
+`--muted`, `--accent`, `--border`, `--ring`, `--destructive`, `--radius`. Component
+stylesheets use only these names, so a theme change is a one-file edit.
+
+**Type.** Inter is used for all UI and body text. A serif is used only for page-level titles
+(the document H1 and the home page heading). Trupeer uses Kalice, a licensed face we cannot
+bundle, so Instrument Serif (OFL) stands in. H2 moved from the serif to Inter 600.
+
+**PDF.** `print.css` uses the same token values: Inter body, the serif only for H1, neutral
+greys for markers, rules, quotes and code backgrounds, and green only for accents (links,
+checked task boxes). H2's size changed, so the heading metrics in `layout.ts` (used to keep
+headings with figures) and the export pipeline version were updated with it. All three
+samples still pass the PDF checker.
+
+**Alternatives.** We considered keeping the earlier marketing-site palette (warm paper,
+olive primary, square corners), which reads as a brochure rather than a tool. We also
+considered adopting a component library's theme (for example shadcn) wholesale, which would
+add a dependency for a few dozen rules.
+
+## 23. Screenshot edit history: every save kept, undo reaches past saves
+
+**Decision.** Each image placement has an append-only `image_edit_history` table, keyed by
+`(image_id, edit_rev)`. A save that changes the stored edit appends one row in the same
+transaction as the compare-and-swap. A save that changes nothing is a no-op: no new rev, row
+or version. The last 100 rows per image are kept. When the screenshot editor opens, it seeds
+its undo stack with these saved states, so undo continues past the last save, even after a
+reload. Undoing to an old state and saving creates a new rev, so history is never
+rewritten. Restoring a state from the History list commits it as an ordinary undoable step.
+It is saved only when the user clicks Save, and it never changes document text.
+
+**Summaries.** `packages/shared/src/editDiff.ts` diffs two edits by annotation id ("Blur
+added", "3 arrows moved", "Text changed to "…"", "Crop reset", "Annotations reordered").
+Summaries are computed and stored at save time, so a list never has to re-diff. The same
+code labels `image-edit` document versions with the screenshot's alt text, or "Screenshot N"
+by position when the alt text is empty.
+
+**Migration.** Migration 2 creates the table and gives every existing image one row for its
+current state, marked `backfill`, with no change list. Earlier states were never stored, and
+a diff against an empty edit would wrongly suggest one save added everything. The backfill
+reads no JSON, so a corrupt row cannot stop the server from starting. Migrations may now be
+functions as well as SQL strings.
+
+**Alternatives.** We considered deriving image history from document versions. That would
+miss saves that were deduplicated or pruned and would tie image undo to the document. We
+also considered storing only diffs, which needs replay to preview or restore a state. Full
+edits are small JSON (at most 500 annotations), so 100 of them per image is cheap.

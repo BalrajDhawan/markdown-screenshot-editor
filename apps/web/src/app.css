@@ -32,20 +32,20 @@
 }
 .empty-state p {
   margin: 0;
-  color: var(--ink-2);
+  color: var(--foreground-secondary);
   font-size: 15px;
 }
 .kbd-on-dark {
-  border-color: rgba(255, 251, 242, 0.3);
+  border-color: rgba(255, 255, 255, 0.3);
   background: transparent;
-  color: rgba(255, 251, 242, 0.75);
+  color: rgba(255, 255, 255, 0.75);
 }
 .sidebar-toggle {
   position: fixed;
   top: 11px;
   left: calc(var(--sidebar-width) - 42px);
   z-index: 30;
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 .sidebar-collapsed .sidebar-toggle {
   left: 10px;
@@ -74,6 +74,6 @@
     inset: 0;
     z-index: 24;
     display: block;
-    background: rgba(28, 26, 22, 0.25);
+    background: var(--overlay);
   }
 }
