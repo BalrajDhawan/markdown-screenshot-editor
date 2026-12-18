@@ -1,0 +1,38 @@
+# Render Blueprint: one Docker web service on the free plan.
+# The free instance has 0.1 CPU and 512 MB RAM, sleeps after ~15 minutes idle, and has an
+# ephemeral disk (demo data resets on every deploy or restart; the samples are re-seeded).
+services:
+  - type: web
+    name: markdown-screenshot-editor
+    runtime: docker
+    plan: free
+    region: singapore
+    # The branch the live demo deploys from; change it to main once the PR is merged.
+    branch: claude/bold-heisenberg-au1eo4
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      # Render injects PORT (10000); the server listens on 0.0.0.0:$PORT.
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=256
+      # One render at a time; the durable queue holds the rest (10+ requests complete, slower).
+      - key: EXPORT_CONCURRENCY
+        value: '1'
+      - key: EXPORT_MAX_QUEUED
+        value: '100'
+      # 0.1 CPU is slow: allow up to 5 minutes per render before retrying.
+      - key: EXPORT_TIMEOUT_MS
+        value: '300000'
+      # Cap screenshot resolution at 300 dpi at printed size (still sharp; far less memory).
+      - key: EXPORT_MAX_DPI
+        value: '300'
+      - key: EXPORT_IMAGE_THREADS
+        value: '1'
+      # Refuse uploads above 20 megapixels (4K is 8.3, 5K is 14.7) so one image cannot exhaust 512 MB.
+      - key: MAX_IMAGE_MEGAPIXELS
+        value: '20'
+      # Close Chromium after 2 idle minutes so the API has the memory to itself.
+      - key: EXPORT_BROWSER_IDLE_MS
+        value: '120000'

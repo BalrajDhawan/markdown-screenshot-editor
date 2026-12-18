@@ -1,0 +1,47 @@
+{
+  "name": "markdown-screenshot-editor",
+  "private": true,
+  "type": "module",
+  "description": "Markdown documents with non-destructive screenshot editing and deterministic PDF export.",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/shared",
+    "apps/server",
+    "apps/web"
+  ],
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "dev": "concurrently -k -n server,web -c auto \"npm run dev -w @mse/server\" \"npm run dev -w @mse/web\"",
+    "build": "npm run build -w @mse/web && npm run build -w @mse/server",
+    "serve": "node apps/server/dist/index.js",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:e2e": "playwright test --trace off",
+    "test:load": "node scripts/load-test.mjs",
+    "check:pdf": "node scripts/check-pdf.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.8",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0"
+  }
+}

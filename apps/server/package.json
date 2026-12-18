@@ -1,0 +1,38 @@
+{
+  "name": "@mse/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/index.ts",
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fastify/multipart": "^10.1.10",
+    "@fastify/static": "^11.0.0",
+    "@mse/shared": "^1.0.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "better-sqlite3": "^13.2.0",
+    "fastify": "^5.12.10",
+    "hast-util-to-html": "^9.0.7",
+    "hast-util-to-string": "^3.0.1",
+    "hastscript": "^9.0.3",
+    "lowlight": "^3.3.0",
+    "nanoid": "^5.1.16",
+    "pdf-lib": "^1.17.1",
+    "playwright": "1.63.0",
+    "rehype-stringify": "^10.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "sharp": "^0.35.6",
+    "unified": "^11.0.5"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.16"
+  }
+}

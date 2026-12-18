@@ -1,0 +1,79 @@
+.app {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+.app-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+}
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+  max-width: 560px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 40px;
+}
+.empty-state h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 44px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.empty-state p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.kbd-on-dark {
+  border-color: rgba(255, 251, 242, 0.3);
+  background: transparent;
+  color: rgba(255, 251, 242, 0.75);
+}
+.sidebar-toggle {
+  position: fixed;
+  top: 11px;
+  left: calc(var(--sidebar-width) - 42px);
+  z-index: 30;
+  color: var(--muted);
+}
+.sidebar-collapsed .sidebar-toggle {
+  left: 10px;
+}
+.sidebar-collapsed .topbar {
+  padding-left: 52px;
+}
+/* Narrow screens: the sidebar floats over the document instead of squeezing it. */
+.sidebar-overlay-host {
+  display: contents;
+}
+.sidebar-backdrop {
+  display: none;
+}
+@media (max-width: 700px) {
+  .sidebar-overlay-host .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 25;
+    box-shadow: var(--shadow-panel);
+  }
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 24;
+    display: block;
+    background: rgba(28, 26, 22, 0.25);
+  }
+}

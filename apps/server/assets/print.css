@@ -1,0 +1,356 @@
+/*
+ * Print stylesheet for PDF export (and in-app version previews).
+ * Mirrors the editor's writing surface: apps/web/src/editor/editor.css.
+ * Page geometry must match apps/server/src/export/layout.ts.
+ */
+/* @font-face rules are prepended by the server from FONT_FACES (packages/shared/src/fonts.ts). */
+
+@page {
+  size: A4;
+  margin: 20mm 20mm 22mm 20mm;
+  @bottom-left {
+    color: #8a857e;
+    font-family: 'Inter', sans-serif;
+    font-size: 8pt;
+    vertical-align: middle;
+  }
+  @bottom-right {
+    content: counter(page) ' / ' counter(pages);
+    color: #8a857e;
+    font-family: 'Inter', sans-serif;
+    font-size: 8pt;
+    font-variant-numeric: tabular-nums;
+    vertical-align: middle;
+  }
+}
+
+:root {
+  --ink: #1c1a16;
+  --ink-2: #322f29;
+  --muted: #8a857e;
+  --hairline: #e7e3d8;
+  --hairline-strong: #c2bdb4;
+  --paper-2: #f5f1e9;
+  --olive: #4c5d44;
+  --olive-2: #63755a;
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: #fff;
+  font-family: 'Inter', sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.62;
+  text-rendering: geometricPrecision;
+  /* Ligatures and contextual alternates are emitted as ActualText spans, which
+     some PDF viewers ignore when copying. Plain glyphs copy reliably everywhere. */
+  font-variant-ligatures: none;
+  font-feature-settings:
+    'calt' 0,
+    'liga' 0;
+  /* Like the editor: long unbreakable strings (tokens, URLs) wrap instead of being clipped. */
+  overflow-wrap: break-word;
+}
+.doc > * + * {
+  margin-top: 0.8em;
+}
+p {
+  margin: 0;
+  orphans: 3;
+  widows: 3;
+}
+
+/* Headings: never the last thing on a page. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 1.5em 0 0.35em;
+  line-height: 1.2;
+  break-after: avoid;
+  break-inside: avoid;
+}
+.keep {
+  break-inside: avoid;
+}
+.keep > :first-child,
+.doc > :first-child {
+  margin-top: 0;
+}
+.doc > .keep + *,
+.doc > * + .keep {
+  margin-top: 1.2em;
+}
+.doc > .keep:first-child {
+  margin-top: 0;
+}
+.keep > * + * {
+  margin-top: 0.5em;
+}
+h1 {
+  font-family: 'Instrument Serif', serif;
+  font-size: 30pt;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+}
+h2 {
+  font-family: 'Instrument Serif', serif;
+  font-size: 21pt;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+h3 {
+  font-size: 13pt;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+h4 {
+  font-size: 11pt;
+  font-weight: 600;
+}
+h5,
+h6 {
+  color: var(--ink-2);
+  font-size: 9pt;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+a {
+  color: var(--olive);
+  text-decoration: underline;
+  text-decoration-color: rgba(76, 93, 68, 0.45);
+  text-underline-offset: 2px;
+}
+strong {
+  font-weight: 600;
+}
+code {
+  padding: 0.1em 0.3em;
+  border: 0.5pt solid var(--hairline);
+  border-radius: 2px;
+  background: var(--paper-2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.84em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+ul,
+ol {
+  margin-bottom: 0;
+  padding-left: 1.5em;
+}
+li + li,
+li > ul,
+li > ol {
+  margin-top: 0.25em;
+}
+li > p + * {
+  margin-top: 0.25em;
+}
+ul > li::marker {
+  color: var(--olive-2);
+}
+ol > li::marker {
+  color: var(--muted);
+}
+li.task-list-item {
+  list-style: none;
+  position: relative;
+}
+ul.contains-task-list {
+  padding-left: 1.6em;
+}
+.checkbox {
+  position: absolute;
+  left: -1.55em;
+  top: 0.32em;
+  width: 0.95em;
+  height: 0.95em;
+  border: 0.75pt solid var(--hairline-strong);
+  border-radius: 2px;
+  background: #fff;
+}
+.checkbox[data-checked='true'] {
+  border-color: var(--olive);
+  background: var(--olive)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 100% no-repeat;
+}
+
+blockquote {
+  margin-left: 0;
+  margin-right: 0;
+  padding: 9pt 13pt;
+  border-left: 1.5pt solid var(--olive);
+  background: var(--paper-2);
+  color: var(--ink-2);
+  break-inside: avoid;
+}
+blockquote > * + * {
+  margin-top: 0.5em;
+}
+hr {
+  margin: 1.8em 0;
+  border: 0;
+  border-top: 0.75pt solid var(--hairline-strong);
+}
+
+/* Code: may split across pages, but lines wrap and never overflow. */
+pre {
+  margin: 0;
+  padding: 10pt 12pt;
+  border: 0.5pt solid var(--hairline);
+  border-radius: 2px;
+  background: var(--paper-2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8.4pt;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  orphans: 4;
+  widows: 4;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+}
+.hljs-comment,
+.hljs-quote {
+  color: #8a857e;
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-built_in,
+.hljs-section {
+  color: #4c5d44;
+  font-weight: 500;
+}
+.hljs-string,
+.hljs-attr,
+.hljs-template-tag,
+.hljs-addition {
+  color: #884f4e;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-symbol,
+.hljs-bullet {
+  color: #8a6a1f;
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-name,
+.hljs-type {
+  color: #2f4a5c;
+}
+.hljs-variable,
+.hljs-params,
+.hljs-meta {
+  color: #5c544a;
+}
+.hljs-deletion {
+  color: #a33a32;
+}
+
+/* Tables: rows never split, header repeats on every page. */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 8.8pt;
+  line-height: 1.45;
+}
+thead {
+  display: table-header-group;
+}
+tr {
+  break-inside: avoid;
+}
+th,
+td {
+  padding: 5pt 7pt;
+  border: 0.5pt solid var(--hairline-strong);
+  vertical-align: top;
+  text-align: left;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+.break-anywhere,
+td code,
+th code {
+  overflow-wrap: anywhere;
+}
+th {
+  background: var(--paper-2);
+  font-weight: 600;
+}
+th[align='center'],
+td[align='center'] {
+  text-align: center;
+}
+th[align='right'],
+td[align='right'] {
+  text-align: right;
+}
+
+/* Figures: one unit, scaled to fit a page, never split. */
+.figure {
+  margin: 1.2em 0 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.figure-frame {
+  position: relative;
+  max-width: 100%;
+  margin: 0 auto;
+  border: 0.5pt solid var(--hairline);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.figure-raster,
+.figure-vectors,
+.figure-frame > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.figure-placeholder {
+  padding: 14pt;
+  border: 0.75pt dashed var(--hairline-strong);
+  color: var(--muted);
+  font-size: 9pt;
+}
+
+/* In-app preview (screen) */
+@media screen {
+  body.mode-preview {
+    padding: 48px 56px;
+    background: #fffdf7;
+    font-size: 15px;
+  }
+  body.mode-preview .doc {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+}

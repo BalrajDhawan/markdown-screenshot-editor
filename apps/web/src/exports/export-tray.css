@@ -1,0 +1,91 @@
+.export-tray {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 400;
+  width: 340px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+  animation: tray-in 160ms var(--ease);
+}
+@keyframes tray-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.export-tray-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.export-tray-toggle span {
+  flex: 1;
+}
+.export-tray.is-collapsed .export-tray-chevron {
+  transform: rotate(180deg);
+}
+.export-list {
+  max-height: 320px;
+  margin: 0;
+  padding: 0 0 6px;
+  overflow-y: auto;
+  border-top: 1px solid var(--hairline);
+  list-style: none;
+}
+.export-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 10px 12px;
+}
+.export-row + .export-row {
+  border-top: 1px solid var(--hairline);
+}
+.export-row-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.export-row-title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.export-row-status {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.export-row.is-failed .export-row-status {
+  color: var(--danger);
+}
+.export-progress {
+  height: 3px;
+  margin-top: 6px;
+  overflow: hidden;
+  background: var(--hairline);
+}
+.export-progress > div {
+  height: 100%;
+  background: var(--olive);
+  transition: width 300ms var(--ease);
+}
+.export-row.is-queued .export-progress > div {
+  background: var(--hairline-strong);
+}
