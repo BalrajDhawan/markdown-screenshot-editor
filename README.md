@@ -48,13 +48,26 @@ npm run dev
 
 **Live:** https://markdown-screenshot-editor.onrender.com
 
-It runs on Render's free plan (0.1 CPU, 512 MB RAM), so expect the following:
+### Live demo limitations (Render free plan)
 
-- The instance sleeps after about 15 minutes without traffic. The first request after that
-  takes about a minute while it wakes up.
-- The disk is not persistent. Every deploy or restart resets the demo to the three sample
-  documents, so do not keep anything important there.
-- Exports run one at a time and take longer than on a laptop (see the measurements below).
+These are hosting limits, not app limits.
+
+- **It sleeps when idle.** The free instance sleeps after about 15 minutes without traffic, even
+  if the page is still open in a browser. While it is asleep or waking (about 30–60 s), saves
+  and screenshot saves fail and the app shows offline / not-saved messages. Text is kept in the
+  browser's local buffer and retried automatically, but a screenshot edit made during that window
+  may need to be saved again.
+- **The disk is temporary.** Every sleep, restart or redeploy resets the demo to the three
+  sample documents (verified: document ids changed after a spin-down). Anything you create there
+  is temporary.
+- **It has 0.1 CPU.** Exports are slow: a 56-page document with 40 images took about 56 s. In a
+  test, 12 simultaneous exports (that document included) all completed in about 3 minutes with
+  0 failures. Save latency rises under load: p50 about 200 ms, and up to about 7.7 s at worst
+  during that test.
+- **Uploads are capped at 20 megapixels** (the low-memory profile). The local default is 50 MP.
+
+For the real behaviour, run it locally with one command (`docker compose up --build` or
+`npm start`): 3 parallel renders, 20 concurrent exports in about 2–3 s, and save p95 under 10 ms.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/BalrajDhawan/markdown-screenshot-editor)
 
