@@ -76,8 +76,8 @@ For the real behaviour, run it locally with one command (`docker compose up --bu
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/BalrajDhawan/markdown-screenshot-editor)
 
 Deployment is defined in [`render.yaml`](render.yaml): one Docker web service built from the
-root `Dockerfile`, with a health check on `/healthz` and auto-deploy on push. To redeploy,
-push to the deployed branch, or use "Manual Deploy" in the Render dashboard. Render injects
+root `Dockerfile`, with a health check on `/healthz` and auto-deploy on every push to `main`.
+To redeploy, push to `main`, or use "Manual Deploy" in the Render dashboard. Render injects
 `PORT` (10000) and the server listens on `0.0.0.0:$PORT`.
 
 Small hosts are detected automatically in common container setups. At startup the server

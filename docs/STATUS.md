@@ -23,8 +23,8 @@
 - Render free profile reproduced with cgroups (512 MB, 0.1 CPU): 12/12 concurrent exports
   complete, peak RSS 408 MB, no OOM.
 - GitHub Actions: green on every completed run.
-- Live: https://markdown-screenshot-editor.onrender.com (Render free plan, auto-deploys this
-  branch; `/healthz` responds).
+- Live: https://markdown-screenshot-editor.onrender.com (Render free plan, auto-deploys
+  `main`; `/healthz` responds).
 - All three samples exported unedited and after crop, blur, pixelate, shapes and text on every
   screenshot: no split images, no orphaned headings, annotations in position.
 
