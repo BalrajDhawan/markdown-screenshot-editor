@@ -62,7 +62,7 @@ test('screenshot edits keep a history: undo past a save, restore an older state,
   // The text autosave may still be in flight on a slow machine: wait for the server copy.
   await expect
     .poll(() => documentMarkdown(page), { timeout: 15_000 })
-    .toContain('Text that screenshot restores must not touch.');
+    .toMatch(/Text that screenshot restores must not touch\.[\s\S]*\/api\/images\/img_/);
   const markdown = await documentMarkdown(page);
 
   // Reopen: the list shows each save, and undo walks back past them.
