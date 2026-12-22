@@ -281,7 +281,7 @@ without instantiating a second editor.
 ## 21. Hosting the live demo on Render's free plan
 
 **Decision.** The demo runs on Render as a Docker web service from the root `Dockerfile`
-(`render.yaml`), auto-deployed from the working branch. The same image works anywhere Docker
+(`render.yaml`), auto-deployed from `main`. The same image works anywhere Docker
 runs.
 
 **Alternatives.** Hugging Face Docker Spaces (2 vCPU / 16 GB, but now needs a paid plan); Fly.io
