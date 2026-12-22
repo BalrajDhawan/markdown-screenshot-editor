@@ -13,6 +13,6 @@ Milestones are built in order. Each one ends with a commit and push.
 | M7 | Trupeer design pass across app and PDF | App and PDF share fonts, palette and hierarchy |
 | M8 | Playwright e2e, PDF checker, CI, docs, screenshots, review rounds | CI green, docs complete, reviewer has no significant findings |
 | M9 | Per-image edit history: stored saves, undo past saves, history list with preview/restore, labelled image-edit versions | Undo crosses saves after a reload; restores never rewrite history or touch text |
-| M10 | Trupeer product-app design language as semantic tokens, app and PDF | Theme lives in `tokens.css`; serif only for page titles; PDF checks still pass |
+| M10 | Trupeer product-app design language (reverted; see DECISIONS 22) | Earlier palette kept |
 
 Progress is tracked in `docs/STATUS.md`.

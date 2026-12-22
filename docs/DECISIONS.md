@@ -315,42 +315,19 @@ the Playwright version) and installs a compiler in the build stage only, because
 Node 24 has no prebuilt `better-sqlite3` binary on every npm version. The runtime stage has no
 build tools.
 
-## 22. Design language: Trupeer's product app, as semantic tokens
+## 22. Design language: the warm palette stays (product-app palette tried and reverted)
 
-**Decision.** The UI follows the design language of the logged-in Trupeer app, not its
-marketing site. It uses a white content canvas, a warm light-grey sidebar (`#F8F7F4`) with a
-rounded active item, near-black text and primary buttons (`#171717`, hover `#262626`), and
-light-grey secondary buttons (`#F5F5F5`, hover `#E6E6E6`). Borders are `#E6E6E6`, text greys
-`#525252` / `#737373`, and placeholders `#A3A3A3`. Green is an accent only: `#87A860`, with
-`#E5F0D7` for subtle fills, `#446229` / `#3D6D07` for text and emphasis, and `#F4F8ED` for
-banners. The radius is 8px, cards and large buttons use 12 to 16px, and pills are fully
-rounded. The focus ring is `#9CCFD6`, and the destructive red uses shadcn's defaults. The
-values were taken from the logged-in app's styles.
+**Decision.** The UI keeps its original palette: warm paper surfaces, ink text, an olive
+primary, sage accents and square corners. It uses Inter for UI and body text and Instrument
+Serif for H1 and H2. The theme stays in `apps/web/src/styles/tokens.css`, and `print.css`
+mirrors it.
 
-All of these live in one file, `apps/web/src/styles/tokens.css`, as semantic tokens:
-`--background`, `--surface`, `--card`, `--foreground`, `--primary`, `--secondary`,
-`--muted`, `--accent`, `--border`, `--ring` (with `--ring-strong` for outlines that need 3:1
-contrast), `--destructive`, `--radius`. The app's component stylesheets use these names, so
-most theme changes are a one-file edit. A few places still repeat the values and must be
-changed alongside: syntax-highlight colours (kept identical in `editor.css` and `print.css`),
-a handful of tints, the selection and crop handles drawn as SVG attributes, the favicon, and
-`print.css`, which has its own copy of the token values because it is served to Chromium
-without the app's CSS.
-
-**Type.** Inter is used for all UI and body text. A serif is used only for page-level titles
-(the document H1 and the home page heading). Trupeer uses Kalice, a licensed face we cannot
-bundle, so Instrument Serif (OFL) stands in. H2 moved from the serif to Inter 600.
-
-**PDF.** `print.css` uses the same token values: Inter body, the serif only for H1, neutral
-greys for markers, rules, quotes and code backgrounds, and green only for accents (links,
-checked task boxes). H2's size changed, so the heading metrics in `layout.ts` (used to keep
-headings with figures) and the export pipeline version were updated with it. All three
-samples still pass the PDF checker.
-
-**Alternatives.** We considered keeping the earlier marketing-site palette (warm paper,
-olive primary, square corners), which reads as a brochure rather than a tool. We also
-considered adopting a component library's theme (for example shadcn) wholesale, which would
-add a dependency for a few dozen rules.
+**What was tried.** A restyle to the logged-in Trupeer app's design language: semantic
+tokens, a white canvas, a `#F8F7F4` sidebar, black primary buttons, green only as an accent,
+8 to 16px radii, and the serif only for H1. It shipped briefly and was then reverted at the
+owner's request, because the earlier colours were preferred. The revert keeps everything else
+from that period: per-image edit history, its History list and the image-edit version labels
+now use the original palette.
 
 ## 23. Screenshot edit history: every save kept, undo reaches past saves
 

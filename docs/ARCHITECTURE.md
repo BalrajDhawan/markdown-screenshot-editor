@@ -67,7 +67,7 @@ supervised worker process for exports. Everything persistent lives in `./data`.
 | `apps/web/src/document` | One open document: loading and local-buffer reconciliation, top bar, recovery banners, shortcuts |
 | `apps/web/src/editor` | TipTap setup, node views, slash menu, menus, upload handling |
 | `apps/web/src/screenshot` | Screenshot editor: pure model, undo/redo reducer (seeded from saved states), canvas, layers, History list |
-| `apps/web/src/styles/tokens.css` | The theme as semantic tokens (colours, radii, fonts, shadows) used by the app's stylesheets; print.css repeats the values (DECISIONS 22) |
+| `apps/web/src/styles/tokens.css` | The theme: colours, radii, fonts, shadows (print.css mirrors it) |
 | `apps/web/src/persistence` | Autosave engine (`DocumentSync`) and write-ahead buffer |
 | `apps/web/src/exports`, `apps/web/src/history` | Export tray, history panel and preview |
 

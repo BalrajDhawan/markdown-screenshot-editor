@@ -13,52 +13,29 @@
 .toast {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
+  gap: 12px;
+  min-height: 40px;
   max-width: 520px;
   padding: 0 8px 0 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  color: var(--foreground);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
   box-shadow: var(--shadow-pop);
   font-size: 13px;
-  font-weight: 500;
   pointer-events: auto;
   animation: toast-in 180ms var(--ease);
 }
-.toast-success::before,
-.toast-error::before {
-  content: '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-}
 .toast-error {
-  border-color: #fecaca;
-  background: var(--destructive-subtle);
-  color: var(--destructive-hover);
-}
-.toast-error::before {
-  background: var(--destructive);
+  background: var(--danger);
 }
 .toast-message {
   flex: 1;
 }
 .toast-action {
-  height: 28px;
-  padding: 0 10px;
   border: 0;
-  border-radius: var(--radius);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 12px;
-  font-weight: 500;
-}
-.toast-action:hover {
-  background: var(--primary-hover);
+  background: none;
+  color: var(--sage);
+  font-weight: 600;
 }
 .toast-close {
   display: inline-flex;

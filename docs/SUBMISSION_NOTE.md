@@ -35,10 +35,6 @@ The three samples are imported on first start.
   screenshot editor seeds undo from it and lists it beside the canvas, where any save can be
   previewed and restored as a new, undoable step. Image-edit versions of the document are
   labelled with the screenshot's name and the change, and the preview outlines that image.
-- **Theme in one file.** The UI follows the logged-in Trupeer app: white canvas, warm grey
-  sidebar, black primary actions, green only as an accent, rounded shapes. All values are
-  semantic tokens in `tokens.css`. Inter is used throughout and the serif only for page
-  titles. Instrument Serif stands in for the licensed Kalice. The PDF uses the same values.
 
 **Live demo:** https://markdown-screenshot-editor.onrender.com
 

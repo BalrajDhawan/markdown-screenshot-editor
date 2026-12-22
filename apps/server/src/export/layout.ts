@@ -46,7 +46,7 @@ const PT_TO_MM = 25.4 / 72;
 /** Font size (pt), line height and a conservative characters-per-line for each heading level (print.css). */
 const HEADING_METRICS: Record<number, { pt: number; lineHeight: number; charsPerLine: number }> = {
   1: { pt: 30, lineHeight: 1.08, charsPerLine: 30 },
-  2: { pt: 16.5, lineHeight: 1.25, charsPerLine: 45 },
+  2: { pt: 21, lineHeight: 1.2, charsPerLine: 42 },
   3: { pt: 13, lineHeight: 1.2, charsPerLine: 58 },
   4: { pt: 11, lineHeight: 1.2, charsPerLine: 70 },
   5: { pt: 9, lineHeight: 1.2, charsPerLine: 80 },

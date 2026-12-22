@@ -11,7 +11,7 @@
 | M7 Trupeer styling | done |
 | M8 E2E, CI, docs, deployment, review | done |
 | M9 Per-image edit history (undo past saves, history list, labelled versions) | done |
-| M10 Product-app design language (semantic tokens, restyle, PDF typography) | done |
+| M10 Product-app design language | reverted (earlier palette preferred; see DECISIONS 22) |
 
 ## Verification
 
@@ -49,10 +49,5 @@
    - Summaries hid combined changes.
    - History list accessibility.
    - Missing tests.
-5. Review of the design change: 1 major finding. The `#9CCFD6` focus ring was below 3:1
-   contrast, so focus outlines and input focus borders now use `--ring-strong` (`#2F7D89`)
-   and the light teal stays as a halo. The minor findings were fixed:
-   - Focus is kept in the dialog after leaving a preview.
-   - The paused toolbar was dimmed twice.
-   - Meta text on selected rows had too little contrast.
-   - The docs overstated that every colour comes from the tokens.
+5. Review of the design change: findings fixed, then the design change itself was reverted
+   (DECISIONS 22). Its edit-history fix (focus returns to the editor after a preview) was kept.

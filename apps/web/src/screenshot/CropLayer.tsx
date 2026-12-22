@@ -44,7 +44,7 @@ export function CropLayer({
         width={c.width}
         height={c.height}
         fill="none"
-        stroke="#FFFFFF"
+        stroke="#FFFDF7"
         strokeWidth={px(2)}
         pointerEvents="none"
       />
@@ -59,8 +59,8 @@ export function CropLayer({
             y={p.y - size / 2}
             width={size}
             height={size}
-            fill="#FFFFFF"
-            stroke="#171717"
+            fill="#FFFDF7"
+            stroke="#1C1A16"
             strokeWidth={px(1)}
             style={{ cursor: HANDLE_CURSOR[h] }}
           />

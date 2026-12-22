@@ -156,7 +156,7 @@ try {
       '-geometry',
       '+12+12',
       '-background',
-      '#F5F5F5',
+      '#F3ECE0',
       `${OUT}/pdf-pages.png`,
     ]);
   } catch {
