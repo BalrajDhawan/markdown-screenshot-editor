@@ -47,6 +47,11 @@ interface Props {
   onClose: () => void;
   /** Called after a successful save (e.g. to record a version). */
   onSaved?: (record: ImageRecord) => void;
+  /**
+   * Runs before the edit is sent: the document's pending autosave is flushed, so the
+   * version recorded for this edit sees the document as it is (e.g. a just-pasted image).
+   */
+  beforeSave?: () => Promise<void>;
 }
 
 const HINTS: Record<Tool, string> = {
@@ -61,7 +66,13 @@ const HINTS: Record<Tool, string> = {
 };
 
 /** Full-screen workspace over the document (which stays mounted underneath). */
-export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved }: Props) {
+export function ScreenshotEditor({
+  record: initial,
+  documentId,
+  onClose,
+  onSaved,
+  beforeSave,
+}: Props) {
   const [record, setRecord] = useState(initial);
   const [history, dispatch] = useReducer(historyReducer, initial.edit, initHistory);
   const [tool, setToolState] = useState<Tool>('select');
@@ -182,6 +193,8 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
       if (saving) return;
       setSaving(true);
       try {
+        // Best effort: if the text cannot be saved (offline, conflict) the edit is still saved.
+        await beforeSave?.().catch(() => {});
         const saved = await imagesApi.saveEdit(record.id, edit, baseEditRev, documentId);
         primeImageRecord(saved);
         onSaved?.(saved);
@@ -194,7 +207,7 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
         setSaving(false);
       }
     },
-    [saving, record, edit, documentId, onSaved, onClose],
+    [saving, record, edit, documentId, onSaved, onClose, beforeSave],
   );
 
   const preview = useCallback(

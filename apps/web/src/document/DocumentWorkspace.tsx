@@ -248,6 +248,7 @@ export function DocumentWorkspace({ doc, initialMarkdown, recovery }: Props) {
           documentId={doc.id}
           onClose={closeImageEditor}
           onSaved={refreshHistory}
+          beforeSave={() => sync.flush()}
         />
       )}
     </div>
