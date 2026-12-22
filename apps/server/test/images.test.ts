@@ -54,9 +54,110 @@ describe('images API', () => {
     const stale = await t.app.inject({
       method: 'PUT',
       url: `/api/images/${img.id}/edit`,
-      payload: { edit, baseEditRev: 0 },
+      payload: { edit: { ...edit, crop: null }, baseEditRev: 0 },
     });
     expect(stale.statusCode).toBe(409);
+    // A rejected save leaves no trace in the history.
+    const entries = (await t.app.inject({ url: `/api/images/${img.id}/history` })).json().entries;
+    expect(entries.map((e: { editRev: number }) => e.editRev)).toEqual([0, 1]);
+  });
+
+  const arrow = (id: string, x: number) => ({
+    id,
+    type: 'arrow',
+    x1: x,
+    y1: 5,
+    x2: x + 20,
+    y2: 25,
+    stroke: '#ff0000',
+    strokeWidth: 3,
+  });
+  const blur = {
+    id: 'b',
+    type: 'blur',
+    x: 0,
+    y: 0,
+    width: 30,
+    height: 10,
+    mode: 'blur',
+    strength: 6,
+  };
+
+  async function saveEdit(id: string, edit: unknown, baseEditRev: number) {
+    const res = await t.app.inject({
+      method: 'PUT',
+      url: `/api/images/${id}/edit`,
+      payload: { edit, baseEditRev },
+    });
+    expect(res.statusCode).toBe(200);
+    return res.json();
+  }
+  const history = async (id: string) =>
+    (await t.app.inject({ url: `/api/images/${id}/history` })).json().entries;
+
+  it('appends a summarized history entry for every save', async () => {
+    const img = (await upload(await pngBytes(100, 50))).json();
+    await saveEdit(img.id, { crop: null, annotations: [arrow('a', 5)] }, 0);
+    await saveEdit(img.id, { crop: null, annotations: [arrow('a', 40), blur] }, 1);
+    await saveEdit(
+      img.id,
+      { crop: { x: 0, y: 0, width: 50, height: 50 }, annotations: [arrow('a', 40)] },
+      2,
+    );
+    const entries = await history(img.id);
+    expect(entries.map((e: { editRev: number }) => e.editRev)).toEqual([0, 1, 2, 3]);
+    expect(entries.map((e: { changes: string[] }) => e.changes)).toEqual([
+      [],
+      ['Arrow added'],
+      ['Blur added', 'Arrow moved'],
+      ['Blur deleted', 'Image cropped'],
+    ]);
+    expect(entries[0].source).toBe('upload');
+    expect(entries[3].edit.crop).toEqual({ x: 0, y: 0, width: 50, height: 50 });
+  });
+
+  it('does not create a rev or history entry for an unchanged save', async () => {
+    const img = (await upload(await pngBytes(100, 50))).json();
+    const edit = { crop: null, annotations: [arrow('a', 5)] };
+    expect((await saveEdit(img.id, edit, 0)).editRev).toBe(1);
+    expect((await saveEdit(img.id, edit, 1)).editRev).toBe(1);
+    // Even from a stale base: the stored state is already what was asked for.
+    expect((await saveEdit(img.id, edit, 0)).editRev).toBe(1);
+    expect(await history(img.id)).toHaveLength(2);
+  });
+
+  it('keeps going back in time as new revs: undoing and saving never rewrites history', async () => {
+    const img = (await upload(await pngBytes(100, 50))).json();
+    const one = { crop: null, annotations: [arrow('a', 5)] };
+    await saveEdit(img.id, one, 0);
+    await saveEdit(img.id, { crop: null, annotations: [arrow('a', 5), blur] }, 1);
+    const back = await saveEdit(img.id, one, 2);
+    expect(back.editRev).toBe(3);
+    const entries = await history(img.id);
+    expect(entries).toHaveLength(4);
+    expect(entries[3].changes).toEqual(['Blur deleted']);
+    expect(entries[2].edit.annotations).toHaveLength(2);
+  });
+
+  it('caps history at the last 100 saved states', async () => {
+    const img = (await upload(await pngBytes(100, 50))).json();
+    for (let rev = 0; rev < 105; rev++)
+      await saveEdit(img.id, { crop: null, annotations: [arrow('a', rev + 1)] }, rev);
+    const entries = await history(img.id);
+    expect(entries).toHaveLength(100);
+    expect(entries[0].editRev).toBe(6);
+    expect(entries[99].editRev).toBe(105);
+  });
+
+  it('gives a copied image its own history starting from the copied state', async () => {
+    const img = (await upload(await pngBytes(100, 50))).json();
+    await saveEdit(img.id, { crop: null, annotations: [blur] }, 0);
+    const copy = (
+      await t.app.inject({ method: 'POST', url: `/api/images/${img.id}/duplicate`, payload: {} })
+    ).json();
+    const entries = await history(copy.id);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ editRev: 0, source: 'copy', changes: ['Blur added'] });
   });
 
   it('ignores a crop that lies entirely outside the image', async () => {

@@ -45,6 +45,23 @@ export function collectImageIds(markdown: string): string[] {
   return [...ids];
 }
 
+/** App-managed images in document order with their alt text (first occurrence wins). */
+export function collectImageRefs(markdown: string): { id: string; alt: string }[] {
+  const refs = new Map<string, string>();
+  visitImages(parseMarkdownToMdast(markdown), (image) => {
+    const id = imageIdFromSrc(image.url);
+    if (id && !refs.has(id)) refs.set(id, (image.alt ?? '').trim());
+  });
+  return [...refs].map(([id, alt]) => ({ id, alt }));
+}
+
+/** Human name for an image: its alt text, else "Screenshot N" by position. */
+export function imageDisplayName(alt: string, index: number, max = 40): string {
+  const flat = alt.replace(/\s+/g, ' ').trim();
+  if (!flat) return `Screenshot ${index + 1}`;
+  return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
+}
+
 /**
  * Rewrite image URLs (e.g. relative sample paths to image records).
  * `rewrite` returns the new URL or null to keep the original.

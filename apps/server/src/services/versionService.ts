@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import {
+  joinSummary,
   stableStringify,
+  summarizeEdit,
   type DocumentDetail,
   type ImageEdit,
   type ImageRecord,
@@ -8,7 +10,7 @@ import {
   type VersionChangeSummary,
   type VersionReason,
 } from '@mse/shared';
-import { collectImageIds, markdownWords } from '@mse/shared/markdown';
+import { collectImageRefs, imageDisplayName, markdownWords } from '@mse/shared/markdown';
 import type { VersionRepository, VersionRow } from '../db/versions.js';
 import { notFound } from '../http/errors.js';
 import { newId, nowIso } from '../ids.js';
@@ -58,12 +60,14 @@ export class VersionService {
     }
 
     const previous = latest ? fromRow(latest) : null;
+    const autoLabel =
+      reason === 'image-edit' && previous ? imageEditLabel(previous, snapshot) : null;
     const row: VersionRow = {
       id: newId('version'),
       document_id: documentId,
       created_at: nowIso(),
       reason,
-      label: label?.trim() || null,
+      label: label?.trim() || autoLabel,
       title: snapshot.title,
       snapshot_hash: hash,
       markdown: snapshot.markdown,
@@ -97,6 +101,11 @@ export class VersionService {
     return row;
   }
 
+  /** Images whose edit changed in this version, compared with the one before it. */
+  changedImageIds(row: VersionRow): string[] {
+    return toVersion(row).summary.changedImageIds;
+  }
+
   /** Images of a version, with their asset metadata, for rendering a preview. */
   imagesOf(row: VersionRow): Record<string, VersionImage> {
     return JSON.parse(row.images_json) as Record<string, VersionImage>;
@@ -126,7 +135,7 @@ export class VersionService {
 
   private snapshot(title: string, markdown: string): Snapshot {
     const images: Record<string, VersionImage> = {};
-    for (const id of collectImageIds(markdown)) {
+    for (const { id } of collectImageRefs(markdown)) {
       const row = this.images.find(id);
       if (row) images[id] = { assetSha: row.asset_sha256, edit: parseEdit(row.edit_json) };
     }
@@ -163,7 +172,14 @@ function fromRow(row: VersionRow): Snapshot {
 export function summarize(previous: Snapshot | null, next: Snapshot): VersionChangeSummary {
   // The first version has nothing to compare with; the UI shows totals instead.
   if (!previous)
-    return { wordsAdded: 0, wordsRemoved: 0, imagesAdded: 0, imagesRemoved: 0, imagesEdited: 0 };
+    return {
+      wordsAdded: 0,
+      wordsRemoved: 0,
+      imagesAdded: 0,
+      imagesRemoved: 0,
+      imagesEdited: 0,
+      changedImageIds: [],
+    };
   const count = (words: string[]) =>
     words
       .map(normalizeWord)
@@ -180,20 +196,63 @@ export function summarize(previous: Snapshot | null, next: Snapshot): VersionCha
   const ids = new Set([...Object.keys(prevImages), ...Object.keys(next.images)]);
   let imagesAdded = 0;
   let imagesRemoved = 0;
-  let imagesEdited = 0;
+  const changedImageIds: string[] = [];
   for (const id of ids) {
     const a = prevImages[id];
     const b = next.images[id];
     if (!a) imagesAdded++;
     else if (!b) imagesRemoved++;
-    else if (stableStringify(a.edit) !== stableStringify(b.edit)) imagesEdited++;
+    else if (stableStringify(a.edit) !== stableStringify(b.edit)) changedImageIds.push(id);
   }
-  return { wordsAdded, wordsRemoved, imagesAdded, imagesRemoved, imagesEdited };
+  return {
+    wordsAdded,
+    wordsRemoved,
+    imagesAdded,
+    imagesRemoved,
+    imagesEdited: changedImageIds.length,
+    changedImageIds,
+  };
+}
+
+/**
+ * Label for a version created by a screenshot save, naming the image and the
+ * change: "Checkout screenshot: blur added, crop changed". Null if no existing
+ * image's edit changed (the generic label is used then).
+ */
+export function imageEditLabel(previous: Snapshot, next: Snapshot): string | null {
+  const parts: string[] = [];
+  collectImageRefs(next.markdown).forEach(({ id, alt }, index) => {
+    const a = previous.images[id];
+    const b = next.images[id];
+    if (!a || !b) return;
+    const lines = summarizeEdit(a.edit, b.edit);
+    if (!lines.length) return;
+    parts.push(`${imageDisplayName(alt, index)}: ${lowerFirstPhrase(joinSummary(lines))}`);
+  });
+  if (!parts.length) return null;
+  const label = parts.slice(0, 2).join('; ');
+  return parts.length > 2 ? `${label}; ${parts.length - 2} more screenshots` : label;
+}
+
+function lowerFirstPhrase(phrase: string): string {
+  return phrase.charAt(0).toLowerCase() + phrase.slice(1);
 }
 
 /** Compare words, not punctuation or case: "Draft." and "draft" are the same word. */
 function normalizeWord(word: string): string {
   return word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+}
+
+/** Versions stored before a field existed read it as empty. */
+function withDefaults(summary: Partial<VersionChangeSummary>): VersionChangeSummary {
+  return {
+    wordsAdded: summary.wordsAdded ?? 0,
+    wordsRemoved: summary.wordsRemoved ?? 0,
+    imagesAdded: summary.imagesAdded ?? 0,
+    imagesRemoved: summary.imagesRemoved ?? 0,
+    imagesEdited: summary.imagesEdited ?? 0,
+    changedImageIds: summary.changedImageIds ?? [],
+  };
 }
 
 function toVersion(row: VersionRow): Version {
@@ -206,6 +265,6 @@ function toVersion(row: VersionRow): Version {
     title: row.title,
     wordCount: row.word_count,
     imageCount: row.image_count,
-    summary: JSON.parse(row.summary_json) as VersionChangeSummary,
+    summary: withDefaults(JSON.parse(row.summary_json) as Partial<VersionChangeSummary>),
   };
 }

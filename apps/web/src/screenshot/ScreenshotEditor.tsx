@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { ImageRecord } from '@mse/shared';
+import type { ImageHistoryEntry, ImageRecord } from '@mse/shared';
 import { visibleRect } from '@mse/shared/render';
 import { ApiError } from '../api/client';
 import { imagesApi } from '../api/images';
@@ -8,8 +8,10 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Icon } from '../components/Icon';
 import { toast } from '../components/toasts';
 import { primeImageRecord } from '../lib/imageStore';
+import { relativeTime } from '../lib/time';
 import { shortcut } from '../lib/platform';
 import { Canvas } from './Canvas';
+import { EditHistoryList } from './EditHistoryList';
 import { canRedo, canUndo, historyReducer, initHistory } from './history';
 import {
   applyStyle,
@@ -71,8 +73,44 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
   const [saving, setSaving] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [conflict, setConflict] = useState<ImageRecord | null>(null);
+  const [savedStates, setSavedStates] = useState<ImageHistoryEntry[] | null>(null);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [showHistory, setShowHistory] = useState(() => window.innerWidth >= 960);
+  /** A saved state shown read-only on the canvas, from the History list. */
+  const [previewing, setPreviewing] = useState<ImageHistoryEntry | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+
+  // Leaving a preview (Restore, Back to editing, Esc, a list click) removes the focused
+  // control; keep focus inside the dialog so keys never reach the document underneath.
+  const wasPreviewing = useRef(false);
+  useEffect(() => {
+    if (wasPreviewing.current && !previewing) rootRef.current?.focus({ preventScroll: true });
+    wasPreviewing.current = Boolean(previewing);
+  }, [previewing]);
+
+  // Load the image's saved states: they feed the History list and extend undo
+  // back past the last save. Reloaded if the record is replaced (conflict).
+  useEffect(() => {
+    let live = true;
+    setPreviewing(null);
+    setSavedStates(null);
+    setHistoryError(null);
+    imagesApi.history(record.id).then(
+      ({ entries }) => {
+        if (!live) return;
+        setSavedStates(entries);
+        dispatch({
+          type: 'seed',
+          saved: entries.filter((e) => e.editRev <= record.editRev).map((e) => e.edit),
+        });
+      },
+      (err: Error) => live && setHistoryError(err.message),
+    );
+    return () => {
+      live = false;
+    };
+  }, [record.id, record.editRev]);
 
   // Take focus away from the document so no keystroke can reach it while editing.
   useEffect(() => {
@@ -80,12 +118,14 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
   }, []);
 
   const edit = history.present;
+  /** What the canvas shows: the working state, or a saved state being previewed. */
+  const shown = previewing?.edit ?? edit;
   const image = { width: record.width, height: record.height };
   const unit = scaleUnit(image);
   const dirty = !editsEqual(edit, record.edit);
   const selected = findAnnotation(edit, selectedId);
 
-  const view = tool === 'crop' ? { x: 0, y: 0, ...image } : visibleRect(edit, image);
+  const view = tool === 'crop' ? { x: 0, y: 0, ...image } : visibleRect(shown, image);
   const fitScale = stageSize.width
     ? Math.min((stageSize.width - 64) / view.width, (stageSize.height - 64) / view.height, 2)
     : 0;
@@ -157,6 +197,25 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
     [saving, record, edit, documentId, onSaved, onClose],
   );
 
+  const preview = useCallback(
+    (entry: ImageHistoryEntry | null) => {
+      // Previewing what is already on the canvas is just editing.
+      setPreviewing(entry && !editsEqual(entry.edit, edit) ? entry : null);
+      setSelectedId(null);
+      setEditingTextId(null);
+      if (entry && tool === 'crop') setToolState('select');
+    },
+    [tool, edit],
+  );
+
+  /** Apply a saved state as a new, undoable step. Only this image changes. */
+  const restorePreview = () => {
+    if (!previewing) return;
+    dispatch({ type: 'commit', edit: previewing.edit });
+    setPreviewing(null);
+    toast('Earlier state restored. Save to keep it, or undo.', { tone: 'success' });
+  };
+
   const requestClose = useCallback(
     () => (dirty ? setConfirmClose(true) : onClose()),
     [dirty, onClose],
@@ -167,6 +226,17 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
     const onKey = (e: KeyboardEvent) => {
       if (confirmClose || editingTextId) return;
       const mod = e.metaKey || e.ctrlKey;
+      if (previewing) {
+        // Read-only while previewing: Esc goes back to editing; editing shortcuts do nothing
+        // (and must not reach the browser, e.g. Ctrl+S "Save page").
+        const key = e.key.toLowerCase();
+        if (e.key === 'Escape' || (mod && ['s', 'z', 'y', 'enter'].includes(key))) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.key === 'Escape') setPreviewing(null);
+        }
+        return;
+      }
       const key = e.key.toLowerCase();
       const inField = (e.target as HTMLElement).closest('input, textarea, select');
       if (mod && key === 'z') {
@@ -211,6 +281,7 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
     return () => window.removeEventListener('keydown', onKey, true);
   }, [
     confirmClose,
+    previewing,
     editingTextId,
     tool,
     selectedId,
@@ -236,32 +307,43 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
       aria-label="Screenshot editor"
     >
       <header className="shot-toolbar">
-        <ToolPicker tool={tool} onTool={setTool} />
-        {tool === 'crop' ? (
-          <div className="shot-group">
-            <button
-              className="btn btn-sm btn-outline"
-              disabled={!edit.crop}
-              onClick={() => dispatch({ type: 'commit', edit: { ...edit, crop: null } })}
-            >
-              Reset crop
-            </button>
-            <button className="btn btn-sm btn-secondary" onClick={() => setTool('select')}>
-              Done <span className="kbd">Enter</span>
-            </button>
-          </div>
-        ) : (
-          <StyleControls kind={styleKind} style={style} onStyle={setStyle} />
-        )}
-        <HistoryControls
-          canUndo={canUndo(history)}
-          canRedo={canRedo(history)}
-          onUndo={() => dispatch({ type: 'undo' })}
-          onRedo={() => dispatch({ type: 'redo' })}
-          canDelete={Boolean(selected)}
-          onDelete={deleteSelected}
-        />
+        {/* Editing is paused while a saved state is previewed: the controls would act on hidden work. */}
+        <fieldset className="shot-edit-controls" disabled={Boolean(previewing)}>
+          <ToolPicker tool={tool} onTool={setTool} />
+          {tool === 'crop' ? (
+            <div className="shot-group">
+              <button
+                className="btn btn-sm btn-outline"
+                disabled={!edit.crop}
+                onClick={() => dispatch({ type: 'commit', edit: { ...edit, crop: null } })}
+              >
+                Reset crop
+              </button>
+              <button className="btn btn-sm btn-secondary" onClick={() => setTool('select')}>
+                Done <span className="kbd">Enter</span>
+              </button>
+            </div>
+          ) : (
+            <StyleControls kind={styleKind} style={style} onStyle={setStyle} />
+          )}
+          <HistoryControls
+            canUndo={canUndo(history)}
+            canRedo={canRedo(history)}
+            onUndo={() => dispatch({ type: 'undo' })}
+            onRedo={() => dispatch({ type: 'redo' })}
+            canDelete={Boolean(selected)}
+            onDelete={deleteSelected}
+          />
+        </fieldset>
         <div className="shot-spacer" />
+        <button
+          className={`btn btn-sm btn-ghost shot-history-toggle${showHistory ? ' is-on' : ''}`}
+          aria-pressed={showHistory}
+          onClick={() => setShowHistory((v) => !v)}
+          title="Saved versions of this screenshot"
+        >
+          <Icon name="history" /> History
+        </button>
         <div className="shot-group shot-zoom">
           <button
             className="icon-btn"
@@ -289,7 +371,7 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
         <button
           className="btn btn-primary"
           onClick={() => void save()}
-          disabled={saving}
+          disabled={saving || Boolean(previewing)}
           title={`Save (${shortcut('Mod+S')})`}
         >
           {saving ? 'Saving…' : 'Save'}
@@ -323,30 +405,62 @@ export function ScreenshotEditor({ record: initial, documentId, onClose, onSaved
         </div>
       )}
 
-      <div className={`shot-stage${zoom === 'fit' ? ' is-fit' : ''}`} ref={stageRef}>
-        {scale > 0 && (
-          <Canvas
-            record={record}
-            edit={edit}
-            tool={tool}
-            style={style}
-            unit={unit}
-            scale={scale}
-            selectedId={selectedId}
-            editingTextId={editingTextId}
-            dispatch={dispatch}
-            onSelect={setSelectedId}
-            onEditText={setEditingTextId}
-            onFinishText={finishText}
+      {previewing && (
+        <div className="banner banner-info shot-preview-bar" role="status">
+          <Icon name="eye" />
+          <span>
+            Previewing the version saved {relativeTime(previewing.createdAt)}. Your current work is
+            kept.
+          </span>
+          <button className="btn btn-sm btn-primary" onClick={restorePreview}>
+            Restore this
+          </button>
+          <button className="btn btn-sm btn-ghost" onClick={() => preview(null)}>
+            Back to editing <span className="kbd">Esc</span>
+          </button>
+        </div>
+      )}
+
+      <div className="shot-body">
+        <div
+          className={`shot-stage${zoom === 'fit' ? ' is-fit' : ''}${previewing ? ' is-previewing' : ''}`}
+          ref={stageRef}
+        >
+          {scale > 0 && (
+            <Canvas
+              record={record}
+              edit={shown}
+              tool={tool}
+              style={style}
+              unit={unit}
+              scale={scale}
+              selectedId={selectedId}
+              editingTextId={editingTextId}
+              dispatch={dispatch}
+              onSelect={setSelectedId}
+              onEditText={setEditingTextId}
+              onFinishText={finishText}
+            />
+          )}
+        </div>
+        {showHistory && (
+          <EditHistoryList
+            entries={savedStates}
+            error={historyError}
+            currentRev={record.editRev}
+            dirty={dirty}
+            previewRev={previewing?.editRev ?? null}
+            onPreview={preview}
+            onClose={() => setShowHistory(false)}
           />
         )}
       </div>
       <footer className="shot-footer">
         <span>{HINTS[tool]}</span>
         <span className="shot-footer-meta">
-          {view.width} × {view.height}px {edit.crop ? '(cropped)' : ''} · {edit.annotations.length}{' '}
-          annotation
-          {edit.annotations.length === 1 ? '' : 's'}
+          {view.width} × {view.height}px {shown.crop ? '(cropped)' : ''} ·{' '}
+          {shown.annotations.length} annotation
+          {shown.annotations.length === 1 ? '' : 's'}
         </span>
       </footer>
 

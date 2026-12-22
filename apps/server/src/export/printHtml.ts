@@ -27,6 +27,8 @@ export interface PrintHtmlOptions {
   /** URL of the prepared raster (print) or original asset (preview) for an image. */
   imageUrl: (imageId: string, image: SnapshotImage) => string;
   stylesheetUrl: string;
+  /** Preview only: images to mark as changed (version previews). */
+  highlightImageIds?: readonly string[];
 }
 
 /**
@@ -303,13 +305,32 @@ function figure(
       idPrefix: `f${index}`,
       title: alt,
     });
-    return el('figure', { className: ['figure'], dataImage: id }, [
-      el(
-        'div',
-        { className: ['figure-frame'], style: frameStyle, dataPx: `${view.width}x${view.height}` },
-        [raw(toSvgString(svg))],
-      ),
-    ]);
+    const changed = options.highlightImageIds?.includes(id) ?? false;
+    return el(
+      'figure',
+      changed
+        ? // The id lets the app open the preview scrolled to this figure (#edited-<id>).
+          { className: ['figure', 'figure-changed'], dataImage: id, id: `edited-${id}` }
+        : { className: ['figure'], dataImage: id },
+      [
+        el(
+          'div',
+          {
+            className: ['figure-frame'],
+            style: frameStyle,
+            dataPx: `${view.width}x${view.height}`,
+          },
+          [raw(toSvgString(svg))],
+        ),
+        ...(changed
+          ? [
+              el('figcaption', { className: ['figure-changed-note'] }, [
+                text('Edited in this version'),
+              ]),
+            ]
+          : []),
+      ],
+    );
   }
 
   // Print: the baked raster as a real <img> (decoded before printing), vectors on top.

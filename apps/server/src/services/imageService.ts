@@ -1,4 +1,13 @@
-import { EMPTY_EDIT, ImageEditSchema, type ImageEdit, type ImageRecord } from '@mse/shared';
+import {
+  EMPTY_EDIT,
+  ImageEditSchema,
+  stableStringify,
+  summarizeEdit,
+  type ImageEdit,
+  type ImageHistoryEntry,
+  type ImageHistorySource,
+  type ImageRecord,
+} from '@mse/shared';
 import { clampRect } from '@mse/shared/render';
 import type { ImageRepository, ImageWithAsset } from '../db/images.js';
 import { AppError, notFound } from '../http/errors.js';
@@ -18,14 +27,18 @@ export class ImageService {
     const asset = await this.assets.put(bytes);
     const now = nowIso();
     const id = newId('image');
-    this.repo.insert({
-      id,
-      asset_sha256: asset.sha256,
-      document_id: documentId,
-      edit_json: JSON.stringify(EMPTY_EDIT),
-      edit_rev: 0,
-      created_at: now,
-      updated_at: now,
+    const editJson = JSON.stringify(EMPTY_EDIT);
+    this.repo.transaction(() => {
+      this.repo.insert({
+        id,
+        asset_sha256: asset.sha256,
+        document_id: documentId,
+        edit_json: editJson,
+        edit_rev: 0,
+        created_at: now,
+        updated_at: now,
+      });
+      this.record(id, 0, EMPTY_EDIT, EMPTY_EDIT, 'upload', now);
     });
     return this.get(id);
   }
@@ -35,14 +48,18 @@ export class ImageService {
     const source = this.require(id);
     const now = nowIso();
     const copyId = newId('image');
-    this.repo.insert({
-      id: copyId,
-      asset_sha256: source.asset_sha256,
-      document_id: documentId ?? source.document_id,
-      edit_json: source.edit_json,
-      edit_rev: 0,
-      created_at: now,
-      updated_at: now,
+    // The copy starts its own history from the source's current state.
+    this.repo.transaction(() => {
+      this.repo.insert({
+        id: copyId,
+        asset_sha256: source.asset_sha256,
+        document_id: documentId ?? source.document_id,
+        edit_json: source.edit_json,
+        edit_rev: 0,
+        created_at: now,
+        updated_at: now,
+      });
+      this.record(copyId, 0, EMPTY_EDIT, parseEdit(source.edit_json), 'copy', now);
     });
     return this.get(copyId);
   }
@@ -54,8 +71,49 @@ export class ImageService {
   /** Write an edit unconditionally (version restore); no-op if the edit is unchanged. */
   restoreEdit(id: string, edit: ImageEdit): void {
     const row = this.repo.get(id);
-    if (!row || JSON.stringify(parseEdit(row.edit_json)) === JSON.stringify(edit)) return;
-    this.repo.forceEdit(id, JSON.stringify(edit), nowIso());
+    if (!row) return;
+    const current = parseEdit(row.edit_json);
+    if (sameEdit(current, edit)) return;
+    const now = nowIso();
+    this.repo.transaction(() => {
+      this.repo.forceEdit(id, JSON.stringify(edit), now);
+      this.record(id, row.edit_rev + 1, current, edit, 'version-restore', now);
+    });
+  }
+
+  /** Saved states of an image, oldest first (at most the last 100). */
+  history(id: string): ImageHistoryEntry[] {
+    this.require(id);
+    return this.repo.listHistory(id).map((row) => {
+      const summary = JSON.parse(row.summary_json) as {
+        source?: ImageHistorySource;
+        changes?: string[];
+      };
+      return {
+        editRev: row.edit_rev,
+        edit: parseEdit(row.edit_json),
+        changes: summary.changes ?? [],
+        source: summary.source ?? 'edit',
+        createdAt: row.created_at,
+      };
+    });
+  }
+
+  private record(
+    id: string,
+    rev: number,
+    previous: ImageEdit,
+    edit: ImageEdit,
+    source: ImageHistorySource,
+    at: string,
+  ): void {
+    this.repo.appendHistory({
+      image_id: id,
+      edit_rev: rev,
+      edit_json: JSON.stringify(edit),
+      summary_json: JSON.stringify({ source, changes: summarizeEdit(previous, edit) }),
+      created_at: at,
+    });
   }
 
   find(id: string): ImageWithAsset | undefined {
@@ -77,7 +135,16 @@ export class ImageService {
   ): ImageRecord {
     const row = this.require(id);
     const sanitized = sanitizeEdit(edit, row);
-    if (!this.repo.updateEdit(id, baseEditRev, JSON.stringify(sanitized), nowIso())) {
+    const current = parseEdit(row.edit_json);
+    // Saving what is already stored changes nothing: no new rev, history entry or version.
+    if (sameEdit(current, sanitized)) return toRecord(row);
+    const now = nowIso();
+    const saved = this.repo.transaction(() => {
+      if (!this.repo.updateEdit(id, baseEditRev, JSON.stringify(sanitized), now)) return false;
+      this.record(id, baseEditRev + 1, current, sanitized, 'edit', now);
+      return true;
+    });
+    if (!saved) {
       throw new AppError(409, 'conflict', 'This image was edited elsewhere.', {
         current: this.get(id),
       });
@@ -85,6 +152,10 @@ export class ImageService {
     this.events.emit('image:edited', { imageId: id, documentId: documentId ?? row.document_id });
     return this.get(id);
   }
+}
+
+export function sameEdit(a: ImageEdit, b: ImageEdit): boolean {
+  return stableStringify(a) === stableStringify(b);
 }
 
 export function parseEdit(json: string): ImageEdit {

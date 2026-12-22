@@ -66,6 +66,7 @@ export function versionRoutes(app: FastifyInstance, ctx: AppContext): void {
         mode: 'preview',
         imageUrl: (_id, image) => `/api/assets/${image.assetSha}`,
         stylesheetUrl: '/api/print.css',
+        highlightImageIds: ctx.versions.changedImageIds(row),
       },
     );
     reply.header('Cache-Control', 'private, max-age=3600');

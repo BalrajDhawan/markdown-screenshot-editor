@@ -314,3 +314,45 @@ The Docker image uses the official Playwright image (so Chromium and its system 
 the Playwright version) and installs a compiler in the build stage only, because the image's
 Node 24 has no prebuilt `better-sqlite3` binary on every npm version. The runtime stage has no
 build tools.
+
+## 22. Design language: the warm palette stays (product-app palette tried and reverted)
+
+**Decision.** The UI keeps its original palette: warm paper surfaces, ink text, an olive
+primary, sage accents and square corners. It uses Inter for UI and body text and Instrument
+Serif for H1 and H2. The theme stays in `apps/web/src/styles/tokens.css`, and `print.css`
+mirrors it.
+
+**What was tried.** A restyle to the logged-in Trupeer app's design language: semantic
+tokens, a white canvas, a `#F8F7F4` sidebar, black primary buttons, green only as an accent,
+8 to 16px radii, and the serif only for H1. It shipped briefly and was then reverted at the
+owner's request, because the earlier colours were preferred. The revert keeps everything else
+from that period: per-image edit history, its History list and the image-edit version labels
+now use the original palette.
+
+## 23. Screenshot edit history: every save kept, undo reaches past saves
+
+**Decision.** Each image placement has an append-only `image_edit_history` table, keyed by
+`(image_id, edit_rev)`. A save that changes the stored edit appends one row in the same
+transaction as the compare-and-swap. A save that changes nothing is a no-op: no new rev, row
+or version. The last 100 rows per image are kept. When the screenshot editor opens, it seeds
+its undo stack with these saved states, so undo continues past the last save, even after a
+reload. Undoing to an old state and saving creates a new rev, so history is never
+rewritten. Restoring a state from the History list commits it as an ordinary undoable step.
+It is saved only when the user clicks Save, and it never changes document text.
+
+**Summaries.** `packages/shared/src/editDiff.ts` diffs two edits by annotation id ("Blur
+added", "3 arrows moved", "Text changed to "…"", "Crop reset", "Annotations reordered").
+Summaries are computed and stored at save time, so a list never has to re-diff. The same
+code labels `image-edit` document versions with the screenshot's alt text, or "Screenshot N"
+by position when the alt text is empty.
+
+**Migration.** Migration 2 creates the table and gives every existing image one row for its
+current state, marked `backfill`, with no change list. Earlier states were never stored, and
+a diff against an empty edit would wrongly suggest one save added everything. The backfill
+reads no JSON, so a corrupt row cannot stop the server from starting. Migrations may now be
+functions as well as SQL strings.
+
+**Alternatives.** We considered deriving image history from document versions. That would
+miss saves that were deduplicated or pruned and would tie image undo to the document. We
+also considered storing only diffs, which needs replay to preview or restore a state. Full
+edits are small JSON (at most 500 annotations), so 100 of them per image is cheap.

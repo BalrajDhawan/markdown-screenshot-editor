@@ -10,12 +10,14 @@
 | M6 Version history | done |
 | M7 Trupeer styling | done |
 | M8 E2E, CI, docs, deployment, review | done |
+| M9 Per-image edit history (undo past saves, history list, labelled versions) | done |
+| M10 Product-app design language | reverted (earlier palette preferred; see DECISIONS 22) |
 
 ## Verification
 
 - `npm run typecheck`, `npm run lint`, `npm run format:check`: clean.
-- `npm test`: 89 tests, including real Chromium renders of all samples and layout edge cases.
-- `npm run test:e2e`: 9 tests; repeated full runs green after fixing an intermittent crash in
+- `npm test`: 116 tests, including real Chromium renders of all samples and layout edge cases.
+- `npm run test:e2e`: 10 tests; repeated full runs green after fixing an intermittent crash in
   the screenshot editor.
 - `npm run test:load`: 20/20 exports complete and pass PDF checks; save p95 under 10 ms.
 - Render free profile reproduced with cgroups (512 MB, 0.1 CPU): 12/12 concurrent exports
@@ -37,3 +39,15 @@
 3. Third independent review: no critical or major findings. Minor items fixed (memory limit
    read from parent cgroups too, non-clickable links rendered as plain text, heading anchors
    that work inside the PDF, a backdrop for the narrow-screen sidebar).
+4. Review of the per-image edit history: 1 major finding. While a saved state was being
+   previewed, Save and the toolbar still acted on the hidden working state; they are now
+   paused. The minor findings were all fixed:
+   - Shortcuts leaked to the browser during a preview.
+   - A stale preview survived "Load theirs".
+   - Backfilled entries had misleading summaries, and the migration could fail on a corrupt row.
+   - `INSERT OR REPLACE` could overwrite history rows.
+   - Summaries hid combined changes.
+   - History list accessibility.
+   - Missing tests.
+5. Review of the design change: findings fixed, then the design change itself was reverted
+   (DECISIONS 22). Its edit-history fix (focus returns to the editor after a preview) was kept.

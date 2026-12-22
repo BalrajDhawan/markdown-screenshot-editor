@@ -64,6 +64,11 @@ export function imageRoutes(app: FastifyInstance, ctx: AppContext): void {
     return ctx.images.get(id);
   });
 
+  app.get('/api/images/:id/history', async (req) => {
+    const { id } = parseWith(IdParams, req.params);
+    return { entries: ctx.images.history(id) };
+  });
+
   app.put('/api/images/:id/edit', async (req) => {
     const { id } = parseWith(IdParams, req.params);
     const body = parseWith(SaveImageEditSchema.extend(DocumentRef.shape), req.body);

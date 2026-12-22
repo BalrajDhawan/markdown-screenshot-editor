@@ -353,4 +353,23 @@ td[align='right'] {
     max-width: 680px;
     margin: 0 auto;
   }
+  /* Version preview: the screenshot this version changed. */
+  body.mode-preview .figure-changed {
+    scroll-margin-top: 40px;
+  }
+  body.mode-preview .figure-changed .figure-frame {
+    outline: 2px solid #87a860;
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+  body.mode-preview .figure-changed-note {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 2px 10px;
+    border-radius: 9999px;
+    background: #e5f0d7;
+    color: #446229;
+    font-size: 12px;
+    font-weight: 500;
+  }
 }

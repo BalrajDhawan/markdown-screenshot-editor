@@ -31,7 +31,7 @@ export interface SnapshotImage {
  * Bump when print HTML generation or PDF post-processing code changes. Changes
  * to print.css and the font list are picked up automatically (see pipelineFingerprint).
  */
-export const EXPORT_PIPELINE_VERSION = 7;
+export const EXPORT_PIPELINE_VERSION = 9;
 
 export function captureSnapshot(ctx: AppContext, documentId: string): ExportSnapshot {
   const doc = ctx.documents.require(documentId);
